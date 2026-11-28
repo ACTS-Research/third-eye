@@ -160,7 +160,7 @@ try {
   check('delete is Blackout', await settle(() => state(() => window.thirdEye.store.state.globals.blackout === true), 'blackout on'));
   await control.keyboard.press('Delete');
   check('and again, off (forward-delete too)', await settle(() => state(() => window.thirdEye.store.state.globals.blackout === false), 'blackout off'));
-  check('the buttons say so', (await control.locator('.panic .blackout span').textContent()) === '⌫' && (await control.locator('.panic [data-midi="blink"] span').textContent()) === 'B');
+  check('the buttons say so', (await control.locator('.panic .blackout .lay:not(.solid) .top span').first().textContent()) === '⌫' && (await control.locator('.panic [data-midi="blink"] span').textContent()) === 'B');
 
   console.log('saved under its old name');
   // Presets, a session and triggers saved before 24 November 2026 call it

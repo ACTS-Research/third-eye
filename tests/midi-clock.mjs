@@ -70,11 +70,11 @@ try {
   }, 'speed'), JSON.stringify(await clock()));
   check('Setup says what it follows and how fast', await settle(async () => /^Following Drum machine · 126\.\d BPM\./.test(await note()), 'following line'), await note());
   check('the show\'s own tempo is not touched', (await ownTempo()) === 120 && (await mac(() => window.thirdEye.ui.presets.live.bpm)) === 120);
-  check('the engine runs at the clock\'s speed', Math.abs((await mac(() => window.thirdEye.engine.tempo.bpm)) - 126.4) <= 0.2);
+  check('the engine runs at the clock\'s speed', await settle(async () => Math.abs((await mac(() => window.thirdEye.engine.tempo.bpm)) - 126.4) <= 0.2, 'engine speed'), String(await mac(() => window.thirdEye.engine.tempo.bpm)));
   await view('perform');
   check('on the perform screen the tile reads EXT and cannot be tapped', await settle(async () => (await control.locator('.tap').textContent()) === 'Ext' && (await control.locator('.tap').isDisabled()) && (await control.locator('.tap').evaluate((n) => n.classList.contains('ext'))), 'ext tile'), await control.locator('.tap').textContent());
   check('the figure is the incoming tempo and cannot be typed over', await settle(async () => Math.abs(Number(await control.inputValue('#bpm')) - 126.4) <= 0.2 && (await control.locator('#bpm').evaluate((n) => n.readOnly && n.classList.contains('ext'))), 'ext figure'), await control.inputValue('#bpm'));
-  check('under it, which clock', (await says()).startsWith('Ext clock · Drum machine'), await says());
+  check('under it, which clock', await settle(async () => (await says()).startsWith('Ext clock · Drum machine'), 'which clock'), await says());
   check('the tile still blinks on the beat', await settle(() => control.evaluate(() => document.querySelector('.tap').classList.contains('beat')), 'blink on') && (await settle(() => control.evaluate(() => !document.querySelector('.tap').classList.contains('beat')), 'blink off')));
   await control.keyboard.press('t');
   await control.keyboard.press('t');
