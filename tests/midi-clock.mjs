@@ -89,11 +89,48 @@ try {
 
   console.log('a clock that stops arriving');
   const beatBefore = await mac(() => window.thirdEye.engine.tempo.beats(performance.now()));
-  await mac(() => window.__clock(0));
-  check('it says NO CLOCK', await settle(async () => (await says()).startsWith('No clock'), 'no clock'), await says());
-  check('Tap is back, and the figure is the show\'s own again', await settle(async () => (await control.locator('.tap').textContent()) === 'TTap' && !(await control.locator('.tap').isDisabled()) && Number(await control.inputValue('#bpm')) === 120 && !(await control.locator('#bpm').evaluate((n) => n.readOnly)), 'tap back'), `${await control.locator('.tap').textContent()} ${await control.inputValue('#bpm')}`);
+  // (As Ableton Live does when it stops: Stop, and no more pulses.)
+  await mac(() => {
+    window.__say(0xfc);
+    window.__clock(0);
+  });
+  const engineBpm = () => mac(() => window.thirdEye.engine.tempo.bpm);
+  check('its tempo is held, and it says so', await settle(async () => (await says()) === 'Clock stopped · holding 126.4 · tap to take over', 'held'), await says());
+  check('the engine keeps the clock\'s pace, not the show\'s', (await engineBpm()) === 126.4 && (await ownTempo()) === 120, String(await engineBpm()));
+  check('the figure is the held tempo, and Tap is back', await settle(async () => (await control.locator('.tap').textContent()) === 'TTap' && !(await control.locator('.tap').isDisabled()) && (await control.inputValue('#bpm')) === '126.4' && (await control.locator('#bpm').evaluate((n) => n.readOnly)), 'held figure'), `${await control.locator('.tap').textContent()} ${await control.inputValue('#bpm')}`);
   const beatAfter = await mac(() => window.thirdEye.engine.tempo.beats(performance.now()));
   check('the beat carries on from where the clock had got to, without jumping back', beatAfter >= beatBefore && beatAfter - beatBefore < 60, `${beatBefore.toFixed(2)} → ${beatAfter.toFixed(2)}`);
+  check('and the tile still blinks, at that pace', await settle(() => control.evaluate(() => document.querySelector('.tap').classList.contains('beat')), 'blink on') && (await settle(() => control.evaluate(() => !document.querySelector('.tap').classList.contains('beat')), 'blink off')));
+  await view('setup');
+  check('Setup says the same, and how to take over', await settle(async () => (await note()).startsWith('The clock has stopped arriving. Its tempo (126.4) is held until it starts again; a tap takes over'), 'held line'), await note());
+  await view('perform');
+  // Live plays again, from the top, at another tempo: Start, then pulses.
+  const first = await mac(() => {
+    window.__say(0xfa);
+    window.__clock(98);
+    return new Promise((resolve) => {
+      const { tempo } = window.thirdEye.engine;
+      const began = performance.now();
+      const look = () => {
+        if (tempo.following(performance.now())) resolve({ after: performance.now() - began, ticks: tempo.clockIn.ticks, assumed: tempo.clockIn.assumed, bpm: tempo.clockIn.bpm });
+        else if (performance.now() - began > 3000) resolve(null);
+        else requestAnimationFrame(look);
+      };
+      requestAnimationFrame(look);
+    });
+  });
+  // (Seen at this page's next frame: before half a beat of pulses, which is
+  // when a clock used to be taken up.)
+  check('playing again it is followed before it has been measured, at the pace it had, counted from Start', !!first && first.ticks < 12 && first.assumed && Math.abs(first.bpm - 126.4) < 0.01, JSON.stringify(first));
+  check('and then at its new speed', await settle(async () => (await clock())?.alive && Math.abs((await clock()).bpm - 98) <= 0.2 && Math.abs((await engineBpm()) - 98) <= 0.2, 'new speed'), JSON.stringify(await clock()));
+  await mac(() => {
+    window.__say(0xfc);
+    window.__clock(0);
+  });
+  check('stopped again, the new tempo is the one held', await settle(async () => (await says()) === 'Clock stopped · holding 98.0 · tap to take over', 'held again'), await says());
+  await control.keyboard.press('t');
+  check('a tap takes over: the show\'s own tempo, and it says NO CLOCK', await settle(async () => (await says()).startsWith('No clock') && Number(await control.inputValue('#bpm')) === 120 && !(await control.locator('#bpm').evaluate((n) => n.readOnly)) && (await engineBpm()) === 120, 'taken over'), `${await says()} ${await control.inputValue('#bpm')}`);
+  await new Promise((r) => setTimeout(r, 2200)); // (so the next taps are a new count)
   await mac(() => window.thirdEye.store.merge('midi', { clockIn: 'Some other box' }));
   await mac(() => window.__clock(100));
   await new Promise((r) => setTimeout(r, 1200));

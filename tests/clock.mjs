@@ -75,9 +75,78 @@ t = feed(c, 120, 48, 0);
 check('alive while pulses come', c.alive(t));
 check('not alive once they have stopped for a while', !c.alive(t + 600));
 t = feed(c, 90, 6, t + 5000);
-check('when it comes back, the old speed is not trusted', c.bpm === 0 && !c.alive(t));
+check('when it comes back it is followed at once, at the speed it had, until it is measured', c.alive(t) && Math.abs(c.bpm - 120) < 0.01 && c.assumed, c.bpm.toFixed(3));
 t = feed(c, 90, 12, t);
-check('and the new one is read afresh', Math.abs(c.bpm - 90) < 0.01 && c.alive(t), c.bpm.toFixed(3));
+check('and the new speed is read afresh, half a beat in', Math.abs(c.bpm - 90) < 0.01 && c.alive(t) && !c.assumed, c.bpm.toFixed(3));
+
+// Ableton Live, as its manual and its users describe it: pulses only while
+// it plays; Start from the top; with MIDI Clock Type on Song, a Song
+// Position and Continue from anywhere else, and at each turn of a loop.
+// Through the Mac's IAC Driver each pulse is a little early or late.
+console.log('Ableton Live');
+let seed = 7;
+const rough = () => {
+  seed = (seed * 1103515245 + 12345) % 2147483648;
+  return (seed / 2147483648 - 0.5) * 3; // up to 1.5 ms either way
+};
+c = new ClockIn();
+c.hint = 120; // what the app goes by until a clock has been measured
+c.message(START, [START], 1000);
+t = feed(c, 128, 1, 1001);
+check('play from the top: the first pulse is beat one, and is followed at once', c.alive(1001) && c.ticks === 0 && c.beats(1001) === 0 && c.bpm === 120 && c.assumed, `${c.bpm}`);
+t = feed(c, 128, 12, t);
+check('half a beat in, the speed is Live\'s own', Math.abs(c.bpm - 128) < 0.01 && !c.assumed, c.bpm.toFixed(3));
+check('and the beat was counted from the first pulse all along', c.ticks === 12);
+let shown = new Set();
+for (let i = 0; i < 600; i++) {
+  t = feed(c, 128, 1, t, rough);
+  if (i > 100) shown.add(c.shown.toFixed(1));
+}
+check('pulses up to 1.5 ms early or late: the figure shown sits still', shown.size === 1 && shown.has('128.0'), [...shown].join(' '));
+shown = new Set();
+for (let i = 0; i < 1200; i++) {
+  t = feed(c, 128, 1, t, () => rough() * 2);
+  shown.add(c.shown.toFixed(1));
+}
+check('and at 3 ms either way', shown.size === 1 && shown.has('128.0'), [...shown].join(' '));
+t = feed(c, 128, 200, t);
+check('and the speed followed stays within a fifth of a BPM', Math.abs(c.bpm - 128) < 0.2, c.bpm.toFixed(3));
+c.message(STOP, [STOP], t);
+check('Live stops: no more pulses, and soon it is not arriving', !c.running && !c.alive(t + 600));
+// Play again from bar 9: 32 beats in, 128 sixteenths (0 + 1 * 128).
+t += 8000;
+c.message(POSITION, [POSITION, 0, 1], t);
+c.message(CONTINUE, [CONTINUE], t);
+t = feed(c, 128, 1, t + 1);
+check('play from bar 9: followed at once, at the speed it had, on that bar\'s first beat', c.alive(t) && c.running && c.ticks === 768 && Math.abs(c.bpm - 128) < 0.2 && ((c.ticks / PPQ / 4) % 1) === 0, `${c.ticks} ${c.bpm.toFixed(2)}`);
+t = feed(c, 128, 95, t);
+// A loop of bars 9 to 12 turns: back to bar 9, with no pulse missed.
+c.message(POSITION, [POSITION, 0, 1], t);
+c.message(CONTINUE, [CONTINUE], t);
+t = feed(c, 128, 1, t);
+check('a loop turning back: the beat goes back with it, the speed is not disturbed', c.ticks === 768 && Math.abs(c.bpm - 128) < 0.01 && c.alive(t), `${c.ticks} ${c.bpm.toFixed(3)}`);
+// A tempo drawn in Live's arrangement: 128 up to 140 over eight beats.
+let worst = 0;
+for (let i = 0; i < 192; i++) {
+  const now = 128 + (12 * i) / 192;
+  t = feed(c, now, 1, t);
+  worst = Math.max(worst, Math.abs(c.bpm - now));
+}
+check('a tempo that climbs steeply is followed as it climbs, about a beat behind', worst < 2 && c.ticks === 768 + 192, `worst ${worst.toFixed(2)} BPM behind`);
+t = feed(c, 140, 60, t);
+check('and settles where it ends', Math.abs(c.bpm - 140) < 0.05, c.bpm.toFixed(3));
+t = feed(c, 140, 140, t);
+check('the figure shown catches up within eight beats', c.shown === 140, String(c.shown));
+c.message(STOP, [STOP], t);
+t += 20000;
+c.message(START, [START], t);
+t = feed(c, 96, 1, t + 1);
+check('another song, slower: beat one at once, at the old speed for half a beat', c.ticks === 0 && c.alive(t) && Math.abs(c.bpm - 140) < 0.05 && c.assumed);
+t = feed(c, 96, 13, t);
+check('then at its own', Math.abs(c.bpm - 96) < 0.01 && Math.abs(c.steady - 96) < 0.01, c.bpm.toFixed(3));
+c = new ClockIn();
+t = feed(c, 120, 1, 0);
+check('with nothing to go by (no speed given, none heard) the first pulses are still waited for', !c.alive(t) && c.bpm === 0);
 
 console.log('a clock going out');
 let sent = [];

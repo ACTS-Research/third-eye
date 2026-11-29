@@ -97,36 +97,42 @@ export function mountPerform(root, ui) {
   // "Tempo", design/midi-clock/). Following a clock that is arriving: the
   // tile reads EXT and cannot be tapped, the figure is the incoming tempo
   // and cannot be typed over. Following with none arriving: NO CLOCK, and
-  // all is as usual. Sending: Start / Stop.
+  // all is as usual; or, a clock having been followed and stopped, its
+  // tempo is held: the figure is that tempo, and a tap takes over with the
+  // show's own. Sending: Start / Stop.
   const clockRun = el('button', { id: 'clock-run', 'data-midi': 'clockRun', text: 'Start clock', title: 'Start tells a sequencer at the other end to begin, on the next beat; Stop tells it to stop (K)', onclick: () => runAction(store, 'clockRun') });
   const clockSay = el('span', { class: 'small', id: 'clock-say', role: 'status' });
   const clockRow = el('div', { class: 'tempo-clock', id: 'tempo-clock', hidden: true }, [clockRun, clockSay]);
   let following = false;
+  let held = 0;
   const showBpm = () => {
     if (following) bpm.value = (ui.status?.clock?.bpm ?? 0).toFixed(1);
+    else if (held) bpm.value = held.toFixed(1);
     else if (document.activeElement !== bpm) bpm.value = String(store.state.tempo.bpm);
   };
   function syncClock(status) {
     const mode = store.state.midi.clock;
     const clock = status?.clock;
-    const was = following;
+    const was = following || held;
     following = mode === 'follow' && !!clock?.alive;
+    held = mode === 'follow' && !following ? clock?.held || 0 : 0;
+    const ext = following || held > 0;
     tap.classList.toggle('ext', following);
     tap.disabled = following;
-    tap.title = following ? 'The tempo comes from the MIDI clock being followed (Setup → MIDI and audio)' : TAP_TITLE;
+    tap.title = following ? 'The tempo comes from the MIDI clock being followed (Setup → MIDI and audio)' : held ? `The clock has stopped and its tempo is held. A tap takes over, with the show's own tempo (${store.state.tempo.bpm}).` : TAP_TITLE;
     tapKey.textContent = following ? '' : 'T';
     tapWord.textContent = following ? 'Ext' : 'Tap';
-    bpm.readOnly = following;
-    bpm.classList.toggle('ext', following);
-    if (following && document.activeElement === bpm) bpm.blur();
-    if (following || was) showBpm();
+    bpm.readOnly = ext;
+    bpm.classList.toggle('ext', ext);
+    if (ext && document.activeElement === bpm) bpm.blur();
+    if (ext || was) showBpm();
     clockRow.hidden = mode === 'off';
     clockRun.hidden = mode !== 'send';
     const going = !!(clock?.started || clock?.starting);
     clockRun.textContent = going ? 'Stop clock' : 'Start clock';
     clockRun.classList.toggle('on', going);
-    clockSay.classList.toggle('dim', mode === 'send' || following);
-    if (mode === 'follow') clockSay.textContent = following ? `Ext clock${clock.port ? ` · ${clock.port}` : ''}${clock.running ? '' : ' · stopped'}` : "No clock · the show's own tempo";
+    clockSay.classList.toggle('dim', mode === 'send' || following || held > 0);
+    if (mode === 'follow') clockSay.textContent = following ? `Ext clock${clock.port ? ` · ${clock.port}` : ''}${clock.running ? '' : ' · stopped'}` : held ? `Clock stopped · holding ${held.toFixed(1)} · tap to take over` : "No clock · the show's own tempo";
     else if (mode === 'send') clockSay.textContent = !store.state.midi.enabled ? 'MIDI is off' : clock?.out === 'ok' ? `to ${store.state.midi.clockOut}${clock.starting ? ' · on the next beat' : ''}` : 'no device to send to: see Setup';
     else clockSay.textContent = '';
     // (The column is narrow: the whole line is there on a rollover.)

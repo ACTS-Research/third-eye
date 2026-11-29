@@ -196,19 +196,40 @@ drawn, Start / Stop on the perform screen.
 - **Not done:** passing a followed clock on to another device (mock-up K2);
   an offset for the sent clock; a tap moving the downbeat while following;
   Song Position sent.
-- **Next for the clock, held until the controller has been tried (the
-  owner, 28 November):** receiving clock from Ableton Live. Follow is built
-  for it in principle and nothing in the app is known to be missing; what
-  is needed is the route and a try. From memory, to be checked on the Mac:
-  switch on the IAC Driver (Audio MIDI Setup → MIDI Studio → IAC Driver →
-  "Device is online"); in Live's settings, under Link, Tempo and MIDI, turn
-  **Sync** on for the IAC Driver as an **output**; in the app choose Follow
-  and the IAC bus under From. Live sends Start when it plays (the beat goes
-  to one) and has its own clock sync delay setting, which with the app's
-  Offset is how the picture is lined up with the sound. To think about
-  then: whether bars matter (a clock carries beats only; Live's Song
-  Position could give the bar), and whether Ableton Link, which a web page
-  cannot join, is missed.
+- **Clock from Ableton Live (29 November; the owner: "hold Live's tempo, go
+  on both"). Not tried with Live: none here, and no IAC bus.** The route is
+  in the README ("From Ableton Live"). Built for it:
+  - **A stopped clock's tempo is held** (`Tempo.held`, `ownBpm`): Follow,
+    pulses no longer arriving, and the engine runs on at the clock's last
+    shown tempo from the beat it had reached. A tap releases it (the
+    show's own tempo); so does leaving Follow. A show going live does
+    not. It is not kept through a reload or when the engine moves to
+    another window: the show's own tempo then.
+  - **Followed from the first pulse** (`ClockIn.hint`, `assumed`): after a
+    gap, or the first time with a hint, the clock is taken to have the
+    speed it had (else the held tempo, else the show's) until half a beat
+    has been measured. The beat is counted from the pulses either way, so
+    Start is beat one at once, not half a beat in.
+  - **A steadier figure**: speeds are least-squares fits over the pulses
+    (`spacingOf`), the followed one over two beats, the shown one over
+    eight and only moving when clearly past the figure (`shown`).
+  - **Status** gains `clock.held`; the perform line reads "Clock stopped ·
+    holding 128.0 · tap to take over" (the figure read-only, Tap live);
+    Setup's line says the same at more length.
+  - **Tests:** `clock.mjs`, "Ableton Live": play from the top, a wobble of
+    1.5 and 3 ms, stop, play from bar 9 (Song Position + Continue), a loop
+    turning back, a tempo that climbs, another song slower.
+    `midi-clock.mjs`: held, said on both screens, followed again before
+    measured, a tap takes over.
+  - **Assumed about Live, from its manual and forum, not seen:** pulses
+    only while playing; Start from the top; Song Position then Continue
+    from elsewhere and at each loop turn (Clock Type Song). If Live sends
+    pulses while stopped, nothing breaks: it is simply followed.
+  - **To ask the owner after the try:** does it lock; what the line says
+    when Live stops; does the figure sit still; is the picture early or
+    late (Offset here, Sync Delay in Live); do bars matter outside 4/4.
+  - **Not done:** Ableton Link (a web page cannot join it; a small helper
+    app on the Mac could, if it is missed); a time signature for the bar.
 
 **The phone's sound as a control signal (a test, built 28 November).** The
 owner asked for a test of this alone; playing the sound and processing it

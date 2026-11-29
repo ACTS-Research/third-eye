@@ -24,9 +24,35 @@ const MAX_BPM = 300;
 // 30 BPM, the slowest, pulses are 83 ms apart).
 export const GAP_MS = 400;
 // The speed is read over the last two beats of pulses, and first given
-// after half a beat.
+// after half a beat. The figure shown is read over eight beats (`steady`)
+// and moves only when that has gone clearly past it (`shown`): a clock from
+// software (Ableton Live through the Mac's IAC Driver) comes with each
+// pulse a little early or late, and a figure read over two beats, or
+// rounded as it stood, would not sit still.
 const WINDOW = PPQ * 2 + 1;
+const LONG = PPQ * 8 + 1;
+const SHOWN_STEP = 0.08; // (the figure has one decimal)
 const ENOUGH = PPQ / 2 + 1;
+
+// The spacing of pulses, as the slope of the straight line that best fits
+// their times (least squares). Every pulse counts, where the first and the
+// last alone would carry their own wobble straight into the figure.
+function spacingOf(times, from = 0) {
+  const n = times.length - from;
+  if (n < 2) return 0;
+  const midI = (n - 1) / 2;
+  let midT = 0;
+  for (let i = from; i < times.length; i++) midT += times[i];
+  midT /= n;
+  let up = 0;
+  let down = 0;
+  for (let i = 0; i < n; i++) {
+    up += (i - midI) * (times[from + i] - midT);
+    down += (i - midI) * (i - midI);
+  }
+  return up / down;
+}
+const bpmOf = (spacing) => Math.min(MAX_BPM, Math.max(MIN_BPM, 60000 / (spacing * PPQ)));
 // A pulse this far off the measured spacing, the same way three times
 // running, is a new speed and not a wobble: the old pulses are dropped so it
 // is taken up at once.
@@ -45,6 +71,15 @@ export class ClockIn {
     this.next = null; // the tick the next pulse is, after Start or a Song Position
     this.lastAt = -Infinity;
     this.bpm = 0; // 0 until enough pulses have been heard
+    this.steady = 0; // the same, read over longer
+    this.shown = 0; // the figure to show: `steady` to one decimal, held still
+    // The speed to take a clock to have until it has been measured: the
+    // one it had before it stopped, or one given from outside (`hint`).
+    // With it the first pulse after Start is followed at once, so the beat
+    // falls on the sender's first beat and not half a beat in. (Ableton
+    // Live sends pulses only while it plays.)
+    this.hint = 0;
+    this.assumed = false; // `bpm` is that speed, not yet a measured one
     this.running = true; // false between Stop and Start / Continue
     this.port = ''; // the device the last pulse came from
     this.off = 0;
@@ -73,15 +108,21 @@ export class ClockIn {
       this.next = null;
     } else this.ticks++;
     const last = this.times.at(-1);
-    if (last !== undefined && at - last > GAP_MS) {
-      // It had stopped arriving: what was heard before says nothing now.
+    if (last === undefined || at - last > GAP_MS) {
+      // It had stopped arriving (or this is the first heard): what was
+      // heard before says nothing now, except how fast it probably is.
+      const likely = this.bpm || this.steady || this.hint;
       this.times = [];
-      this.bpm = 0;
       this.off = 0;
+      this.bpm = likely > 0 ? likely : 0;
+      this.steady = this.bpm;
+      this.shown = Math.round(this.bpm * 10) / 10;
+      this.assumed = this.bpm > 0;
     } else if (this.times.length >= 4) {
       // (Counted by direction: a wobble comes early then late, a new speed
       // is early every time, or late every time.)
-      const usual = (last - this.times[0]) / (this.times.length - 1);
+      const recent = Math.max(0, this.times.length - WINDOW);
+      const usual = (last - this.times[recent]) / (this.times.length - 1 - recent);
       const by = at - last - usual;
       const way = by > usual * OFF ? 1 : by < -usual * OFF ? -1 : 0;
       this.off = way && Math.sign(this.off) === way ? this.off + way : way;
@@ -91,11 +132,20 @@ export class ClockIn {
       }
     }
     this.times.push(at);
-    if (this.times.length > WINDOW) this.times.shift();
+    if (this.times.length > LONG) this.times.shift();
     this.lastAt = at;
-    if (this.times.length >= ENOUGH || (this.bpm && this.times.length >= OFF_RUN)) {
-      const spacing = (at - this.times[0]) / (this.times.length - 1);
-      if (spacing > 0) this.bpm = Math.min(MAX_BPM, Math.max(MIN_BPM, 60000 / (spacing * PPQ)));
+    const n = this.times.length;
+    // (An assumed speed stands until there is half a beat to measure. A
+    // measured one that has just changed is taken up from three pulses.)
+    if (n >= ENOUGH || (this.bpm && !this.assumed && n >= OFF_RUN)) {
+      const spacing = spacingOf(this.times, Math.max(0, n - WINDOW));
+      if (spacing > 0) {
+        this.bpm = bpmOf(spacing);
+        this.assumed = false;
+        const long = spacingOf(this.times);
+        this.steady = long > 0 ? bpmOf(long) : this.bpm;
+        if (Math.abs(this.steady - this.shown) > SHOWN_STEP) this.shown = Math.round(this.steady * 10) / 10;
+      }
     }
   }
 

@@ -913,11 +913,16 @@ three (it switches MIDI on if it was off):
   **Offset** moves the beat up to 150 ms earlier or later. On the perform
   screen the Tap tile reads **EXT** (it cannot be tapped, and still blinks
   on the beat), the figure is the incoming tempo and cannot be typed over,
-  and a line under it names the clock. The show's own tempo is not changed:
-  when no clock is arriving the line reads **No clock**, the show's tempo
-  carries on from the beat the clock had reached, and Tap works. **Start**
-  from the other device puts the beat on one. **Stop** there is shown, and
-  the pulses are followed for as long as they keep coming.
+  and a line under it names the clock. The show's own tempo is not changed.
+  **When the clock stops arriving its tempo is held**, from the beat it had
+  reached: the line reads **Clock stopped · holding 128.0 · tap to take
+  over**, and the picture keeps the pace of the music that stopped. When
+  the clock starts again it is followed from its first pulse. **Tap** takes
+  over with the show's own tempo; so does switching Clock off. Until a
+  clock has been heard the line reads **No clock** and the show's tempo
+  runs. **Start** from the other device puts the beat on one. **Stop**
+  there is shown, and the pulses are followed for as long as they keep
+  coming.
 - **Send.** The app's tempo goes out as a clock to the device chosen under
   **To** (the first output found, until you choose), 24 pulses to the beat,
   on the app's own beats, so a tap moves the other device's beat too.
@@ -928,9 +933,26 @@ three (it switches MIDI on if it was off):
   another window, sends Stop first if a sequencer was started.
 
 A clock says how fast and where the beats are, not where a bar begins: only
-Start does that. For software on the same Mac (Ableton Live, say) switch on
+Start does that, or a Song Position. For software on the same Mac switch on
 the **IAC Driver** in the Mac's **Audio MIDI Setup**: it then appears here as
-an input and an output. Clock settings belong to this Mac, not to a show;
+an input and an output.
+
+**From Ableton Live (not yet tried on a real Mac).**
+
+1. Audio MIDI Setup → Window → Show MIDI Studio → double-click **IAC
+   Driver** → tick **Device is online**.
+2. Live → Settings → Link, Tempo & MIDI → **IAC Driver (Bus 1)** among the
+   outputs → **Sync** on. Under its triangle, **MIDI Clock Type: Song**.
+3. Here: Setup → MIDI and audio → Clock **Follow**, From the IAC bus.
+4. Play in Live: the Tap tile reads **EXT** and the figure is Live's tempo.
+
+Live sends a clock only while it plays. Stopped, its tempo is held here;
+played again, the picture joins on Live's first beat. With Clock Type on
+Song the bar (the **Bar ramp** source) follows Live's bars when Live plays
+from mid-song or loops, in 4/4 only: a clock does not carry the time
+signature. If the picture runs ahead of or behind the sound, use **Offset**
+here or the **MIDI Clock Sync Delay** beside Sync in Live. Ableton Link
+cannot be joined from a web page. Clock settings belong to this Mac, not to a show;
 what is sent is the live show's tempo. Keep the window that makes the
 picture visible while sending, as for the picture itself: a hidden window
 cannot keep time.

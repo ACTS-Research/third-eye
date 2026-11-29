@@ -102,8 +102,9 @@ export function mountIoPanel(root, ui) {
     if (!midi.enabled) return 'MIDI is off: switch it on above.';
     if (!clock) return '';
     if (midi.clock === 'follow') {
+      if (!clock.alive && clock.held) return `The clock has stopped arriving${midi.clockIn ? ` from ${midi.clockIn}` : ''}. Its tempo (${clock.held.toFixed(1)}) is held until it starts again; a tap takes over, with the show's own (${tempo.bpm}).`;
       if (!clock.alive) return `No clock arriving${midi.clockIn ? ` from ${midi.clockIn}` : ''}. The show's own tempo (${tempo.bpm}) carries on until one does.`;
-      return `Following ${clock.port || 'a clock'} · ${clock.bpm.toFixed(1)} BPM${clock.running ? '' : ' · stopped at the other end'}. The show's own tempo (${tempo.bpm}) is kept, and takes over if the clock stops arriving.`;
+      return `Following ${clock.port || 'a clock'} · ${clock.bpm.toFixed(1)} BPM${clock.running ? '' : ' · stopped at the other end'}. If it stops arriving its tempo is held; the show's own (${tempo.bpm}) is kept for when you tap.`;
     }
     if (clock.out === 'none') return outs.length ? 'Choose a device to send to.' : 'No MIDI output found. Plug the device in; it is picked up automatically.';
     if (clock.out === 'missing') return `${midi.clockOut} is not connected. The clock goes out again when it is.`;
