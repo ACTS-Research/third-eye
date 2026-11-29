@@ -132,7 +132,7 @@ export function mountPerform(root, ui) {
     clockRun.textContent = going ? 'Stop clock' : 'Start clock';
     clockRun.classList.toggle('on', going);
     clockSay.classList.toggle('dim', mode === 'send' || following || held > 0);
-    if (mode === 'follow') clockSay.textContent = following ? `Ext clock${clock.port ? ` · ${clock.port}` : ''}${clock.running ? '' : ' · stopped'}` : held ? `Clock stopped · holding ${held.toFixed(1)} · tap to take over` : "No clock · the show's own tempo";
+    if (mode === 'follow') clockSay.textContent = following ? `Ext clock${clock.port ? ` · ${clock.port}` : ''}${clock.running ? '' : ' · stopped'}` : held ? `Held ${held.toFixed(1)} · tap takes over` : "No clock · the show's own tempo";
     else if (mode === 'send') clockSay.textContent = !store.state.midi.enabled ? 'MIDI is off' : clock?.out === 'ok' ? `to ${store.state.midi.clockOut}${clock.starting ? ' · on the next beat' : ''}` : 'no device to send to: see Setup';
     else clockSay.textContent = '';
     // (The column is narrow: the whole line is there on a rollover.)

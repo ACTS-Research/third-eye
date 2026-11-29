@@ -222,8 +222,9 @@ drawn, Start / Stop on the perform screen.
   - **A steadier figure**: speeds are least-squares fits over the pulses
     (`spacingOf`), the followed one over two beats, the shown one over
     eight and only moving when clearly past the figure (`shown`).
-  - **Status** gains `clock.held`; the perform line reads "Clock stopped ·
-    holding 128.0 · tap to take over" (the figure read-only, Tap live);
+  - **Status** gains `clock.held`; the perform line reads "Held 128.0 · tap
+    takes over" (shortened 29 November: the owner's column cut the longer
+    one off; the figure read-only, Tap live);
     Setup's line says the same at more length.
   - **Tests:** `clock.mjs`, "Ableton Live": play from the top, a wobble of
     1.5 and 3 ms, stop, play from bar 9 (Song Position + Continue), a loop

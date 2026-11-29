@@ -915,9 +915,9 @@ three (it switches MIDI on if it was off):
   on the beat), the figure is the incoming tempo and cannot be typed over,
   and a line under it names the clock. The show's own tempo is not changed.
   **When the clock stops arriving its tempo is held**, from the beat it had
-  reached: the line reads **Clock stopped · holding 128.0 · tap to take
-  over**, and the picture keeps the pace of the music that stopped. When
-  the clock starts again it is followed from its first pulse. **Tap** takes
+  reached: the line reads **Held 128.0 · tap takes over**, and the picture
+  keeps the pace of the music that stopped. When the clock starts again it
+  is followed from its first pulse. **Tap** takes
   over with the show's own tempo; so does switching Clock off. Until a
   clock has been heard the line reads **No clock** and the show's tempo
   runs. **Start** from the other device puts the beat on one. **Stop**

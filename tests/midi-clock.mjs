@@ -95,7 +95,9 @@ try {
     window.__clock(0);
   });
   const engineBpm = () => mac(() => window.thirdEye.engine.tempo.bpm);
-  check('its tempo is held, and it says so', await settle(async () => (await says()) === 'Clock stopped · holding 126.4 · tap to take over', 'held'), await says());
+  check('its tempo is held, and it says so', await settle(async () => (await says()) === 'Held 126.4 · tap takes over', 'held'), await says());
+  // (The owner's screenshot, 29 November: the longer line was cut off before "tap".)
+  check('and the line is not cut off', await control.locator('#clock-say').evaluate((n) => n.scrollWidth <= n.clientWidth), await control.locator('#clock-say').evaluate((n) => `${n.scrollWidth} in ${n.clientWidth}`));
   check('the engine keeps the clock\'s pace, not the show\'s', (await engineBpm()) === 126.4 && (await ownTempo()) === 120, String(await engineBpm()));
   check('the figure is the held tempo, and Tap is back', await settle(async () => (await control.locator('.tap').textContent()) === 'TTap' && !(await control.locator('.tap').isDisabled()) && (await control.inputValue('#bpm')) === '126.4' && (await control.locator('#bpm').evaluate((n) => n.readOnly)), 'held figure'), `${await control.locator('.tap').textContent()} ${await control.inputValue('#bpm')}`);
   const beatAfter = await mac(() => window.thirdEye.engine.tempo.beats(performance.now()));
@@ -127,7 +129,7 @@ try {
     window.__say(0xfc);
     window.__clock(0);
   });
-  check('stopped again, the new tempo is the one held', await settle(async () => (await says()) === 'Clock stopped · holding 98.0 · tap to take over', 'held again'), await says());
+  check('stopped again, the new tempo is the one held', await settle(async () => (await says()) === 'Held 98.0 · tap takes over', 'held again'), await says());
   await control.keyboard.press('t');
   check('a tap takes over: the show\'s own tempo, and it says NO CLOCK', await settle(async () => (await says()).startsWith('No clock') && Number(await control.inputValue('#bpm')) === 120 && !(await control.locator('#bpm').evaluate((n) => n.readOnly)) && (await engineBpm()) === 120, 'taken over'), `${await says()} ${await control.inputValue('#bpm')}`);
   await new Promise((r) => setTimeout(r, 2200)); // (so the next taps are a new count)
