@@ -197,8 +197,17 @@ drawn, Start / Stop on the perform screen.
   an offset for the sent clock; a tap moving the downbeat while following;
   Song Position sent.
 - **Clock from Ableton Live (29 November; the owner: "hold Live's tempo, go
-  on both"). Not tried with Live: none here, and no IAC bus.** The route is
-  in the README ("From Ableton Live"). Built for it:
+  on both").** The route is in the README ("From Ableton Live"). **Tried
+  by the owner the same day, on their Mac, through IAC Driver Bus 1:** "it
+  seems to work - reading clock tempo (77 in Ableton) and stopping when
+  Ableton stops". Their screenshots show EXT · 77.0 · "Ext clock · IAC
+  Driver Bus 1" while playing and TAP · 77.0 · "Clock stopped · holding
+  77.0…" when stopped (the line is cut off there before "tap to take
+  over": the column is narrow; the whole line is on a rollover). So Chrome
+  does hand clock pulses to the page, and Live does stop sending when it
+  stops. Not yet heard from them: whether the figure sits still while
+  playing, whether the picture joins on beat one, early or late against
+  the sound, play from mid-song and loops. Built for it:
   - **A stopped clock's tempo is held** (`Tempo.held`, `ownBpm`): Follow,
     pulses no longer arriving, and the engine runs on at the clock's last
     shown tempo from the beat it had reached. A tap releases it (the

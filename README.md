@@ -937,7 +937,7 @@ Start does that, or a Song Position. For software on the same Mac switch on
 the **IAC Driver** in the Mac's **Audio MIDI Setup**: it then appears here as
 an input and an output.
 
-**From Ableton Live (not yet tried on a real Mac).**
+**From Ableton Live (tried on the owner's Mac, 29 November 2026: it locks, and holds the tempo when Live stops).**
 
 1. Audio MIDI Setup → Window → Show MIDI Studio → double-click **IAC
    Driver** → tick **Device is online**.
