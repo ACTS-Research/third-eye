@@ -120,10 +120,10 @@ npm run preview
 two controls. **Click** it (or press `Delete`) to cut to black at once;
 click again and the picture is back. **Drag** up or down on it to fade: the
 solid part of the tile is how much of the picture is let through, with the
-figure at its top right, and at the bottom it reads **Black**. A cut from a
-fade comes back to the fade, not to full; a drag lifts a cut. With the tile
-focused the up and down arrows fade a step at a time. A knob can be mapped
-to the fade (see [MIDI](#midi-audio-and-vision)). The fade is on the
+figure at its top right. The tile blinks only while cut. A cut from a
+fade comes back to the fade, not to full; a drag lifts a cut. A knob can be
+mapped to the fade (see [MIDI](#midi-audio-and-vision)); a control is the
+fade or the cut, never both. The fade is on the
 output and in recordings, like Blackout, and is kept through a reload: if
 the picture is black when you open the app, look at this tile.
 

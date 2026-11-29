@@ -262,7 +262,10 @@ export function installMidiMap(ui) {
       // One MIDI control per target; mapping again replaces it. (On a tile
       // that is two things, a knob is for its second.)
       const target = KNOB_OF[armed] && m.source.startsWith('midi.cc.') ? KNOB_OF[armed] : armed;
-      const rest = store.state.actions.filter((b) => !(b.action === target && isMidi(b.source)));
+      // And that control does one of the two, never both: a knob that was
+      // the cut is now only the fade.
+      const pair = KNOB_OF[armed] ? [armed, KNOB_OF[armed]] : [];
+      const rest = store.state.actions.filter((b) => !(b.action === target && isMidi(b.source)) && !(b.source === m.source && pair.includes(b.action)));
       setActions([...rest, makeActionBinding(m.source, target)]);
       say(`${short(m.source)} → ${describeAction(target)}. Pick another control, or Esc to finish.`);
     }

@@ -231,6 +231,7 @@ try {
   const mean = async () => (await outputStats(control)).mean;
   const tile = control.locator('.big.blackout');
   const face = () => tile.locator('.lay').first().textContent();
+  const blinking = () => tile.evaluate((n) => getComputedStyle(n).animationName !== 'none');
   // Drags on the tile from `from` to `to`, each a share of its height down from the top.
   const drag = async (from, to) => {
     const box = await tile.boundingBox();
@@ -244,9 +245,9 @@ try {
   const full = await mean();
   check('to begin with the whole picture is let through, and the tile is solid', (await level()) === 1 && full > 10 && (await face()) === '⌫Blackout', `${await level()} ${full.toFixed(1)} ${await face()}`);
   await tile.click();
-  check('a click cuts to black, and leaves the fade where it was', (await settle(async () => (await cut()) === true && (await mean()) === 0, 'cut')) && (await level()) === 1 && (await face()) === '⌫Black', await face());
+  check('a click cuts to black, and leaves the fade where it was', (await settle(async () => (await cut()) === true && (await mean()) === 0, 'cut')) && (await level()) === 1 && (await face()) === '⌫Blackout' && (await blinking()), await face());
   await tile.click();
-  check('a second click brings the picture back', await settle(async () => (await cut()) === false && (await mean()) > full * 0.6, 'back'));
+  check('a second click brings the picture back, and the tile is still again', (await settle(async () => (await cut()) === false && (await mean()) > full * 0.6, 'back')) && !(await blinking()));
   await drag(0.1, 0.6);
   check('a drag down half the tile fades to half, and is not a click', (await settle(async () => Math.abs((await level()) - 0.5) < 0.04, 'half')) && (await cut()) === false, String(await level()));
   check('the tile shows how much, and the picture is that much darker', (await face()).includes('50%') && (await settle(async () => (await mean()) > full * 0.25 && (await mean()) < full * 0.75, 'dimmer')), `${await face()} ${(await mean()).toFixed(1)} of ${full.toFixed(1)}`);
@@ -255,11 +256,13 @@ try {
   await tile.click();
   check('and comes back to the fade, not to full', (await settle(async () => (await cut()) === false, 'uncut')) && Math.abs((await level()) - 0.5) < 0.04, String(await level()));
   await drag(0.3, 1.4);
-  check('dragged to the bottom it is black, and says so', (await settle(async () => (await level()) === 0 && (await mean()) === 0, 'black')) && (await face()) === '⌫0%Black', await face());
+  check('dragged to the bottom it is black: the word stays, the tile does not blink', (await settle(async () => (await level()) === 0 && (await mean()) === 0, 'black')) && (await face()) === '⌫0%Blackout' && !(await blinking()), await face());
   await tile.focus();
   await control.keyboard.press('ArrowUp');
   await control.keyboard.press('ArrowUp');
-  check('the up arrow fades up a step at a time', await settle(async () => Math.abs((await level()) - 0.1) < 0.001, 'arrows'), String(await level()));
+  await frames();
+  check('the arrow keys do not fade', (await level()) === 0, String(await level()));
+  check('its tooltip is short', (await tile.getAttribute('title')) === 'Click to cut. Drag to fade.', await tile.getAttribute('title'));
   await tile.click();
   await settle(async () => (await cut()) === true, 'cut again');
   await drag(0.8, 0.2);
@@ -288,6 +291,47 @@ try {
   check('half way is half', await settle(async () => Math.abs((await level()) - 0.5) < 0.02, 'knob half'), String(await level()));
   await midi([0xb0, 31, 127]);
   check('all the way up is the whole picture', await settle(async () => (await level()) === 1 && (await mean()) > full * 0.6, 'knob up'));
+  // What the owner saw on 29 November: a knob that had been put on Blackout
+  // before there was a fade was the cut, and mapped again it was the fade
+  // too, so the tile flashed each time the knob came up through half.
+  const sweep = async (cc) => {
+    const cuts = [];
+    for (const v of [127, 90, 40, 0, 0, 30, 70, 100, 127, 127]) {
+      await midi([0xb0, cc, v]);
+      await frames();
+      cuts.push(await cut());
+    }
+    return cuts;
+  };
+  check('a knob swept down and up again never cuts', (await sweep(31)).every((c) => c === false) && (await settle(async () => (await level()) === 1, 'swept up')) && !(await blinking()));
+  await mac(() => {
+    const { store } = window.thirdEye;
+    store.dispatch({ op: 'set', key: 'actions', value: [...store.state.actions, { id: 'old', source: 'midi.cc.1.31', action: 'blackout', hold: false }] });
+  });
+  check('a control cannot be both the fade and the cut: it is the fade', !(await bound()).includes('midi.cc.1.31>blackout') && (await bound()).includes('midi.cc.1.31>fade'), await bound());
+  await mac(() => {
+    const { store } = window.thirdEye;
+    store.dispatch({ op: 'set', key: 'actions', value: [...store.state.actions, { id: 'old2', source: 'midi.cc.1.32', action: 'blackout', hold: false }] });
+  });
+  await control.keyboard.press('m');
+  await tile.click();
+  await listening();
+  await midi([0xb0, 32, 127]);
+  check('a knob that was the cut, put on the tile again, is only the fade', await settle(async () => (await bound()).includes('midi.cc.1.32>fade') && !(await bound()).includes('midi.cc.1.32>blackout') && !(await bound()).includes('midi.cc.1.31>fade'), 'one job'), await bound());
+  await control.keyboard.press('Escape');
+  await frames();
+  check('and swept, it fades and never cuts', (await sweep(32)).every((c) => c === false) && (await settle(async () => (await level()) === 1, 'swept up again')));
+  await control.keyboard.press('m');
+  await tile.click();
+  await listening();
+  await midi([0xb0, 31, 127]);
+  await settle(async () => (await bound()).includes('midi.cc.1.31>fade'), 'knob 31 again');
+  await control.keyboard.press('Escape');
+  await frames();
+  await midi([0xb0, 31, 0]);
+  await frames();
+  await midi([0xb0, 31, 127]);
+  await settle(async () => (await level()) === 1, 'full again');
   await frames();
   await midi([0x90, 44, 100]);
   check('the pad cuts', await settle(async () => (await cut()) === true, 'pad cut'));

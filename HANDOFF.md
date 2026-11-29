@@ -255,9 +255,19 @@ chosen, dragged vertically, no timed fade.
 - **The Blackout tile** (`perform.js`): two layers of its face, the solid
   one clipped from the top by `--level`. Pointer down, then more than 4 px
   of vertical movement, is a drag (it fades from where the fade was, and
-  lifts a cut); less is a click (the cut). A keyboard click cuts; the up
-  and down arrows fade. It reads Black when cut or at 0, and shows the
-  figure while below full.
+  lifts a cut); less is a click (the cut). A keyboard click cuts. It shows
+  the figure while below full.
+- **As the owner corrected it, 29 November:** the word stays BLACKOUT
+  (no "Black"), no arrow keys, the tooltip is "Click to cut. Drag to
+  fade.", and the tile blinks only when cut. The flashing they saw with
+  a knob: that knob was bound to `blackout` as well as `fade` (most
+  likely put on Blackout before there was a fade), so it threw the cut
+  each time it rose through half. Now one control is one or the other:
+  `oneJobOnBlackout` in `state.js` (run by `sanitizeActions`, so on load,
+  on every `set actions`, and on a show's stored MIDI) drops the
+  `blackout` binding of a control that is also the fade, and MIDI map
+  does the same when it learns on the tile. Not confirmed on their
+  machine that this was the cause.
 - **Knobs** (`KNOB_ACTIONS` in `actions.js`: `mix`, `fade`): continuous
   bindings, applied in `modulation.js` beside `macro:n`, first reading
   adopted without being applied. `mix` goes through `setMixB`, which the
@@ -267,7 +277,8 @@ chosen, dragged vertically, no timed fade.
   the Blackout tile a learned pad is bound to `blackout` and a learned knob
   to `fade`; the tile's label shows both, and Delete clears both.
 - **Tests:** in `midi-show.mjs` (the mix knob; the tile clicked, dragged,
-  by arrows, with the picture's brightness read; the knob and the pad).
+  with the picture's brightness read; the knob and the pad; a knob swept
+  down and up never cuts; a knob that was the cut becomes only the fade).
 - **Not done:** a fade over a set time on a click (the owner: not needed);
   the fade on the phone's screen; a place for these two knobs in the
   standard layout (knobs 5 to 8 are free: the owner maps them by hand).

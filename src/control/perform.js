@@ -32,11 +32,11 @@ export function mountPerform(root, ui) {
   // vertical as the owner asked): a click cuts to black and back, and a drag
   // up or down fades, the solid part of the tile being how much of the
   // picture is let through. In MIDI map a pad put on it is the cut and a
-  // knob put on it is the fade.
-  const blackWord = [el('b', { text: 'Blackout' }), el('b', { text: 'Blackout' })];
+  // knob put on it is the fade. The word stays Blackout and the tile blinks
+  // only when cut (the owner, 29 November 2026); no arrow keys.
   const blackPct = [el('span', { class: 'pct' }), el('span', { class: 'pct' })];
-  const blackLayer = (i) => el('span', { class: `lay${i ? ' solid' : ''}`, 'aria-hidden': i ? 'true' : null }, [el('span', { class: 'top' }, [el('span', { text: '⌫' }), blackPct[i]]), blackWord[i]]);
-  const blackout = el('button', { class: 'big blackout', 'data-midi': 'blackout', title: 'Click: cut to black, and back. Drag up or down: fade. Arrow up and down fade too.' }, [blackLayer(0), blackLayer(1)]);
+  const blackLayer = (i) => el('span', { class: `lay${i ? ' solid' : ''}`, 'aria-hidden': i ? 'true' : null }, [el('span', { class: 'top' }, [el('span', { text: '⌫' }), blackPct[i]]), el('b', { text: 'Blackout' })]);
+  const blackout = el('button', { class: 'big blackout', 'data-midi': 'blackout', title: 'Click to cut. Drag to fade.' }, [blackLayer(0), blackLayer(1)]);
   {
     const DRAG_PX = 4; // less than this and it was a click
     let press = null;
@@ -63,17 +63,9 @@ export function mountPerform(root, ui) {
     };
     blackout.addEventListener('pointerup', up);
     blackout.addEventListener('pointercancel', up);
-    // From the keyboard: Enter or Space cuts (a click with no pointer), the
-    // up and down arrows fade.
+    // From the keyboard: Enter or Space cuts (a click with no pointer).
     blackout.addEventListener('click', (e) => {
       if (e.detail === 0) runAction(store, 'blackout');
-    });
-    blackout.addEventListener('keydown', (e) => {
-      const step = { ArrowUp: 0.05, ArrowDown: -0.05 }[e.key];
-      if (!step) return;
-      e.preventDefault();
-      e.stopPropagation();
-      setFade(store, store.state.globals.level + step);
     });
   }
   const freeze = big('', 'freeze', 'Space', 'Freeze');
@@ -626,7 +618,6 @@ export function mountPerform(root, ui) {
     const level = globals.level ?? 1;
     blackout.style.setProperty('--level', String(level));
     blackout.classList.toggle('faded', level < 1);
-    for (const b of blackWord) b.textContent = globals.blackout || level === 0 ? 'Black' : 'Blackout';
     for (const p of blackPct) p.textContent = level < 1 ? `${Math.round(level * 100)}%` : '';
     blackout.setAttribute('aria-label', `Blackout${globals.blackout ? ', on' : ''}. Fade: ${Math.round(level * 100)}% of the picture`);
     freeze.classList.toggle('on', globals.freeze);

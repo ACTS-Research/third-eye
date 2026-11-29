@@ -254,10 +254,22 @@ export function sceneOf(state) {
 
 export function sanitizeActions(list, fallback) {
   if (!Array.isArray(list)) return fallback;
-  return list
+  const out = list
     .filter((b) => b && typeof b.source === 'string' && typeof b.action === 'string')
     // ('glitch' is Blink's name before 24 November 2026.)
     .map((b) => ({ id: typeof b.id === 'string' && b.id ? b.id : uid(), source: b.source, action: b.action === 'glitch' ? 'blink' : b.action, hold: !!b.hold }));
+  return oneJobOnBlackout(out);
+}
+
+// One control cannot be both the fade to black and the cut: as the fade it
+// would also throw the cut each time it rose through half, and the Blackout
+// tile would flash at the top of a knob's travel. (A knob put on Blackout
+// before there was a fade, 28 November 2026, was the cut; the same knob
+// mapped again once there was one became the fade as well. The owner saw
+// it, 29 November.) Such a control is the fade.
+export function oneJobOnBlackout(actions) {
+  const fades = new Set(actions.filter((b) => b.action === 'fade').map((b) => b.source));
+  return fades.size ? actions.filter((b) => !(b.action === 'blackout' && fades.has(b.source))) : actions;
 }
 
 export function sanitizeState(raw) {
