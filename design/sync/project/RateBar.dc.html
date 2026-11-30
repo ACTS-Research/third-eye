@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>R1 and R2 The rate bar when synced</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@500;700;800&amp;family=JetBrains+Mono:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#02060a}
+button{font-family:'JetBrains Mono',monospace;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 640px; height: 320px; position: relative; overflow: hidden; background: #02060a; color: #7ce3ff; font-family: 'JetBrains Mono', monospace; font-size: 13px; box-sizing: border-box; padding: 20px; display: flex; flex-direction: column; gap: 22px">
+  <div style="display: flex; flex-direction: column; gap: 8px">
+    <span style="font-size: 12px; letter-spacing: 0.08em">R1 · ONE BLOCK LIT · FASTER TO THE RIGHT, AS IN HZ</span>
+    <div style="display: flex; gap: 8px; align-items: center">
+      <span style="width: 56px; letter-spacing: 0.1em">RATE</span>
+      <button aria-pressed="true" style="padding: 7px 12px; flex-shrink: 0; letter-spacing: 0.08em; border: 1px solid #7ce3ff; background: #7ce3ff; color: #00141c; font-weight: 700">SYNC</button>
+      <button onPointerDown="{{down1}}" onPointerMove="{{move1}}" onPointerUp="{{up}}" aria-label="Length of one cycle: drag. Faster to the right." style="position: relative; flex-grow: 1; height: 30px; padding: 0; border: 1px solid #7ce3ff; background: transparent; touch-action: none; overflow: hidden; cursor: ew-resize">
+        <span aria-hidden="true" style="{{fill1}}"></span>
+        <sc-for list="{{ticks}}" as="k" hint-placeholder-count="8">
+          <span aria-hidden="true" style="{{k.style}}"></span>
+        </sc-for>
+      </button>
+      <b style="width: 96px; flex-shrink: 0; text-align: right; font: 700 22px/1 'Big Shoulders Display', sans-serif">{{text1}}</b>
+    </div>
+    <div style="display: flex; justify-content: space-between; margin: 0 104px 0 138px; font-size: 11px; color: #64b7ce"><span>16 bars</span><span>1 bar</span><span>1/4 beat</span></div>
+  </div>
+  <div style="display: flex; flex-direction: column; gap: 8px">
+    <span style="font-size: 12px; letter-spacing: 0.08em">R2 · FILLED BY LENGTH · LONGER TO THE RIGHT</span>
+    <div style="display: flex; gap: 8px; align-items: center">
+      <span style="width: 56px; letter-spacing: 0.1em">RATE</span>
+      <button aria-pressed="true" style="padding: 7px 12px; flex-shrink: 0; letter-spacing: 0.08em; border: 1px solid #7ce3ff; background: #7ce3ff; color: #00141c; font-weight: 700">SYNC</button>
+      <button onPointerDown="{{down2}}" onPointerMove="{{move2}}" onPointerUp="{{up}}" aria-label="Length of one cycle: drag. Longer to the right." style="position: relative; flex-grow: 1; height: 30px; padding: 0; border: 1px solid #7ce3ff; background: transparent; touch-action: none; overflow: hidden; cursor: ew-resize">
+        <span aria-hidden="true" style="{{fill2}}"></span>
+        <sc-for list="{{ticks2}}" as="k" hint-placeholder-count="8">
+          <span aria-hidden="true" style="{{k.style}}"></span>
+        </sc-for>
+      </button>
+      <b style="width: 96px; flex-shrink: 0; text-align: right; font: 700 22px/1 'Big Shoulders Display', sans-serif">{{text2}}</b>
+    </div>
+    <div style="display: flex; justify-content: space-between; margin: 0 104px 0 138px; font-size: 11px; color: #64b7ce"><span>1/4 beat</span><span>1 bar</span><span>16 bars</span></div>
+  </div>
+  <div style="display: flex; flex-direction: column; gap: 8px">
+    <span style="font-size: 12px; letter-spacing: 0.08em">SYNC OFF, FOR COMPARISON · HZ · FASTER TO THE RIGHT</span>
+    <div style="display: flex; gap: 8px; align-items: center">
+      <span style="width: 56px; letter-spacing: 0.1em">RATE</span>
+      <button aria-pressed="false" style="padding: 7px 12px; flex-shrink: 0; letter-spacing: 0.08em; border: 1px solid #7ce3ff; background: transparent; color: #7ce3ff">SYNC</button>
+      <button onPointerDown="{{down3}}" onPointerMove="{{move3}}" onPointerUp="{{up}}" aria-label="Rate in Hz: drag" style="position: relative; flex-grow: 1; height: 30px; padding: 0; border: 1px solid #7ce3ff; background: transparent; touch-action: none; overflow: hidden; cursor: ew-resize">
+        <span aria-hidden="true" style="{{fill3}}"></span>
+      </button>
+      <b style="width: 96px; flex-shrink: 0; text-align: right; font: 700 22px/1 'Big Shoulders Display', sans-serif">{{text3}}</b>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":640,"height":320}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { a: 4, b: 4, rate: 1 };
+    this.press = '';
+  }
+  renderVals() {
+    const INK = '#7ce3ff';
+    const ON = '#00141c';
+    const LINE = '#2c515d';
+    const { a, b, rate } = this.state;
+    const NAMES = { 64: '16 bars', 32: '8 bars', 16: '4 bars', 8: '2 bars', 4: '1 bar', 2: '2 beats', 1: '1 beat', 0.5: '1/2 beat', 0.25: '1/4 beat' };
+    const FAST = [64, 32, 16, 8, 4, 2, 1, 0.5, 0.25]; // slow → fast
+    const LONG = FAST.slice().reverse(); // short → long
+    const at = (e) => {
+      const r = e.currentTarget.getBoundingClientRect();
+      return Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+    };
+    const pick = (list, e) => list[Math.min(list.length - 1, Math.floor(at(e) * list.length))];
+    const i1 = FAST.indexOf(a);
+    const i2 = LONG.indexOf(b);
+    const tick = (i, dark) => ({ style: 'position: absolute; top: 0; bottom: 0; width: 1px; left: ' + (((i + 1) / 9) * 100).toFixed(2) + '%; background: ' + (dark ? ON : LINE) });
+    const grab = (name, fn) => (e) => {
+      if (e.currentTarget.setPointerCapture) e.currentTarget.setPointerCapture(e.pointerId);
+      this.press = name;
+      fn(e);
+    };
+    const drag = (name, fn) => (e) => {
+      if (this.press === name) fn(e);
+    };
+    const set1 = (e) => this.setState({ a: pick(FAST, e) });
+    const set2 = (e) => this.setState({ b: pick(LONG, e) });
+    const set3 = (e) => this.setState({ rate: Math.round(0.01 * Math.pow(1000, at(e)) * 100) / 100 });
+    return {
+      fill1: 'position: absolute; top: 0; bottom: 0; background: ' + INK + '; left: ' + ((i1 / 9) * 100).toFixed(2) + '%; width: ' + (100 / 9).toFixed(2) + '%',
+      ticks: FAST.slice(1).map((n, i) => tick(i, false)),
+      text1: NAMES[a],
+      fill2: 'position: absolute; top: 0; bottom: 0; left: 0; background: ' + INK + '; width: ' + (((i2 + 1) / 9) * 100).toFixed(2) + '%',
+      ticks2: LONG.slice(1).map((n, i) => tick(i, i + 1 <= i2)),
+      text2: NAMES[b],
+      fill3: 'position: absolute; top: 0; bottom: 0; left: 0; background: ' + INK + '; width: ' + ((Math.log10(Math.max(0.01, rate) / 0.01) / 3) * 100).toFixed(1) + '%',
+      text3: rate.toFixed(2) + ' Hz',
+      down1: grab('1', set1),
+      move1: drag('1', set1),
+      down2: grab('2', set2),
+      move2: drag('2', set2),
+      down3: grab('3', set3),
+      move3: drag('3', set3),
+      up: () => {
+        this.press = '';
+      },
+    };
+  }
+}
+</script>
+</body>
+</html>

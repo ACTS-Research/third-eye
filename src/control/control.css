@@ -453,9 +453,28 @@ input.bar.ranging { cursor: col-resize; }
 .choice.mode-grid { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 300px; }
 .choice.mode-grid button { font-size: 11px; text-transform: none; letter-spacing: 0; white-space: nowrap; }
 .drop-label { flex: 0 0 64px; }
-.choice.sync { grid-auto-flow: row; grid-template-columns: minmax(0, 1.5fr) repeat(7, minmax(0, 1fr)); max-width: 330px; }
-.choice.sync button { height: 30px; font-size: 10px; letter-spacing: 0.02em; }
-.choice.sync button svg { max-width: 22px; height: 22px; }
+/* A rate that can be locked to the tempo (controls.js, syncBar): the Sync
+   switch, then one bar. Locked, the bar is a row of lengths with one lit. */
+.sync-bar { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 8px; align-items: center; min-width: 0; }
+.sync-bar .bar-field { grid-template-columns: minmax(48px, 180px) 76px; }
+.sync-bar input.bar-value { width: 76px; }
+.sync-switch { display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; min-width: 0; }
+.sync-switch svg { width: 15px; height: 15px; flex-shrink: 0; }
+input.bar.steps { cursor: ew-resize; }
+input.bar.steps::-webkit-slider-thumb { width: 0; }
+input.bar.steps::-moz-range-thumb { width: 0; }
+.sync-steps input.bar-value { cursor: default; }
+.sync-steps input.bar-value:hover, .sync-steps input.bar-value:focus { border-color: transparent; }
+/* An LFO drawn (lfo-scope.js): its shape faint, what reaches the slider
+   bright, and a dot where it is now. */
+.lfo-scope { position: relative; height: 44px; border: 1px solid var(--line); overflow: hidden; }
+.lfo-scope svg { display: block; width: 100%; height: 100%; }
+.lfo-scope .zero { stroke: var(--line); stroke-width: 1; }
+.lfo-scope .ghost { stroke: var(--line); stroke-width: 1.5; stroke-linejoin: round; }
+.lfo-scope .live { stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; }
+.lfo-scope .dot { position: absolute; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 1px var(--bg); }
+.lfo-head .lfo-scope { height: 36px; }
+.lfo-shared { line-height: 1.4; }
 .binding .menu, .row .menu { min-width: 0; }
 /* (A wide button in a panel is made tall for its wrapped label; a menu is
    one line whatever its width.) */

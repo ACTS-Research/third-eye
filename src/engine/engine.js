@@ -647,7 +647,7 @@ export class Engine {
     const watched = now - this.controlSeenAt < CONTROL_TIMEOUT_MS;
     if (watched && now - this.lastSourcesAt >= SOURCES_INTERVAL_MS) {
       this.lastSourcesAt = now;
-      this.bus.send('sources', { values: this.mod.snapshot(), macros: this.macroLevels(), mods: this.modLevels() });
+      this.bus.send('sources', { values: this.mod.snapshot(), macros: this.macroLevels(), mods: this.modLevels(), lfos: this.mod.lfoSnapshot(this.tempo.bpm) });
     }
 
     this.inputs.feeds.phone.gated = this.link.hold;

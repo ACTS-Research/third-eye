@@ -5,10 +5,11 @@
 import { ACTIONS, KNOB_ACTIONS, TOGGLE_ACTIONS, describeAction } from '../shared/actions.js';
 import { MACRO_COUNT } from '../shared/macros.js';
 import { EFFECT_BY_ID } from '../effects/index.js';
-import { LFO_SHAPES, LFO_SYNC, SOURCES, describeSource, sourceLabel } from '../shared/sources.js';
+import { LFO_SHAPES, SOURCES, SYNC_LENGTHS, describeSource, sourceLabel, syncName } from '../shared/sources.js';
 import { INPUT_KINDS, makeActionBinding, makeMapping, sceneOf } from '../shared/state.js';
 import { el } from '../shared/util.js';
-import { bar, choice, menu, toggle } from './controls.js';
+import { bar, choice, menu, syncBar, toggle } from './controls.js';
+import { lfoScope } from './lfo-scope.js';
 
 // One cycle of each LFO shape, drawn 32 by 16.
 const SHAPE_PICTURES = {
@@ -20,25 +21,6 @@ const SHAPE_PICTURES = {
   drift: '<path d="M1 10C5 3 8 14 12 9S18 2 21 7S27 14 31 5"/>',
 };
 const SHAPE_ICONS = Object.entries(LFO_SHAPES).map(([label, value]) => ({ value, label, icon: SHAPE_PICTURES[value] ?? '' }));
-
-// Tempo sync as note values, drawn 24 by 24: a numbered bar for whole bars,
-// then the notes that last two beats, one, a half and a quarter (in 4/4).
-const BAR = (n) => `<path d="M4 4v16M20 4v16"/><text x="12" y="16" text-anchor="middle" font-size="11" font-weight="700" fill="currentColor" stroke="none">${n}</text>`;
-const HEAD = (filled) => `<ellipse cx="10" cy="17" rx="4" ry="2.8" transform="rotate(-20 10 17)"${filled ? ' fill="currentColor"' : ''}/>`;
-const SYNC_PICTURES = {
-  16: [BAR(4), '4 bars'],
-  8: [BAR(2), '2 bars'],
-  4: [BAR(1), '1 bar'],
-  2: [`${HEAD(false)}<path d="M13.8 16V4"/>`, '2 beats (a half note)'],
-  1: [`${HEAD(true)}<path d="M13.8 16V4"/>`, '1 beat (a quarter note)'],
-  0.5: [`${HEAD(true)}<path d="M13.8 16V4c3 1.5 4.5 4 3 7.5"/>`, 'Half a beat (an eighth note)'],
-  0.25: [`${HEAD(true)}<path d="M13.8 16V4c3 1.5 4.5 4 3 7.5M13.8 8.5c3 1.5 4.5 4 3 7.5"/>`, 'A quarter of a beat (a sixteenth note)'],
-};
-const SYNC_ICONS = Object.values(LFO_SYNC).map((value) =>
-  value > 0
-    ? { value, label: `One cycle every ${SYNC_PICTURES[value]?.[1] ?? `${value} beats`}`, icon: SYNC_PICTURES[value]?.[0] ?? '', box: '0 0 24 24' }
-    : { value, label: 'Free: not locked to the tempo; the rate below sets the speed', text: 'Free' },
-);
 
 // roots: { edit, setup } — mappings and LFOs belong to a preset (edit
 // screen); triggers and the full source list are global (setup screen).
@@ -151,6 +133,7 @@ export function mountModPanel(roots, ui) {
     const mappings = store.state.mappings;
     boxes = new Map();
     mapList.replaceChildren();
+    lfoViews = lfoViews.filter((v) => v.node.isConnected);
     mapNote.textContent = mappings.length ? '' : store.state.chain.length ? 'Nothing moves by itself in this preset.' : 'Add an effect first.';
     for (const m of mappings) {
       const patch = (p) => store.patchItem('mappings', m.id, p);
@@ -158,6 +141,14 @@ export function mountModPanel(roots, ui) {
       const s = describeSource(m.source);
       const title = el('span', { class: 'mod-title', text: `${sourceName(m.source)} → ${targetLabel(m)}` });
       const fill = el('i');
+      // An LFO is drawn, with what reaches the slider on it, and its own
+      // settings are here in the box (mock-ups S1 and D1, design/sync/).
+      // Any other source has no shape to draw: a meter of what reaches
+      // the slider (D2).
+      const lfoIndex = store.state.lfos.findIndex((l) => l.id === m.source);
+      const scope = lfoIndex >= 0 ? lfoScope({ label: `${sourceName(m.source)}: its shape, and what reaches the slider` }) : null;
+      const lfoRows = lfoIndex >= 0 ? lfoControls(lfoIndex) : null;
+      const others = lfoIndex >= 0 ? mappings.filter((x) => x.source === m.source && x.id !== m.id).length : 0;
       const on = toggle({ on: m.enabled, text: 'Off', onText: 'On', label: 'This modulation is on', onChange: (v) => patch({ enabled: v }) });
       const source = menu({ label: 'Source', options: () => sourceChoices(live()), value: m.source, onChange: (v) => patch({ source: v }) });
       const target = menu({
@@ -194,36 +185,82 @@ export function mountModPanel(roots, ui) {
             scene.mappings = scene.mappings.filter((x) => x.id !== m.id);
           }) }),
         ]),
-        el('div', { class: `mod-meter${s.bipolar ? ' bipolar' : ''}`, title: 'What the source is doing now' }, [fill]),
+        scope ? scope.node : el('div', { class: 'mod-meter reach', title: 'What reaches the slider now' }, [fill]),
         el('div', { class: 'mod-route' }, [source.node, el('span', { 'aria-hidden': 'true', text: '→' }), target.node]),
+        lfoRows && others ? el('div', { class: 'lfo-shared dim small', text: `${sourceName(m.source)} is shared: it also moves ${others} other slider${others === 1 ? '' : 's'} in this preset.` }) : null,
         el('div', { class: 'mod-grid' }, [
+          ...(lfoRows ? [el('span', { class: 'caps', text: 'Shape' }), lfoRows.shape, el('span', { class: 'caps', text: 'Rate' }), lfoRows.rate] : []),
           el('span', { class: 'caps', text: 'Amount' }), amount.node,
           el('span', { class: 'caps', text: 'Smoothing' }), smooth.node,
         ]),
         extra,
         more,
       ]);
-      boxes.set(m.id, { node, fill, title, bars: { amount, smooth, offset } });
+      boxes.set(m.id, { node, fill, title, scope, lfoIndex, level: 0, bars: { amount, smooth, offset } });
       mapList.append(node);
     }
   }
   const SOURCES_INDEX = Object.fromEntries(SOURCES.map((s) => [s.id, true]));
 
-  // The little meter in each box shows its source moving.
+  // What a mapping makes of its source before the amount: the engine's
+  // own arithmetic (engine/modulation.js), without the smoothing.
+  const shapedBy = (m, bipolar) => (v) => (m.invert ? (bipolar ? -v : 1 - v) : v) + m.offset;
+
+  // The meter in a box whose source is not an LFO: what reaches the slider
+  // now. Added to the dialled value it goes either way from the middle;
+  // replacing the value it runs from the slider's low end (or, with a
+  // negative amount, back from its high end).
+  let metersAt = 0;
   function showBoxMeters(values) {
+    const now = performance.now();
+    const dt = metersAt ? Math.min(1, (now - metersAt) / 1000) : 0;
+    metersAt = now;
     for (const [id, box] of boxes) {
+      if (box.scope) continue;
       const m = store.state.mappings.find((x) => x.id === id);
       if (!m) continue;
-      const value = values[m.source] ?? 0;
-      if (describeSource(m.source).bipolar) {
-        const v = Math.max(-1, Math.min(1, value));
-        box.fill.style.left = `${v < 0 ? 50 + v * 50 : 50}%`;
-        box.fill.style.width = `${Math.abs(v) * 50}%`;
+      const bipolar = describeSource(m.source).bipolar;
+      const v = shapedBy(m, bipolar)(values[m.source] ?? 0);
+      box.level = m.smooth > 0 && dt > 0 ? box.level + (v - box.level) * (1 - Math.exp(-dt / m.smooth)) : v;
+      if (m.mode === 'set') {
+        const unit = Math.max(0, Math.min(1, bipolar ? box.level * 0.5 + 0.5 : box.level)) * Math.abs(m.amount);
+        box.fill.parentNode.classList.remove('bipolar');
+        box.fill.style.left = m.amount >= 0 ? '0' : `${(1 - unit) * 100}%`;
+        box.fill.style.width = `${unit * 100}%`;
       } else {
-        box.fill.style.left = '0';
-        box.fill.style.width = `${Math.max(0, Math.min(1, value)) * 100}%`;
+        const reach = Math.max(-1, Math.min(1, box.level * m.amount));
+        box.fill.parentNode.classList.add('bipolar');
+        box.fill.style.left = `${reach < 0 ? 50 + reach * 50 : 50}%`;
+        box.fill.style.width = `${Math.abs(reach) * 50}%`;
       }
     }
+  }
+
+  // The pictures of the LFOs, in the boxes and on the LFOs tab: redrawn
+  // every frame while either can be seen, from what the engine last said.
+  let lfoSnaps = null;
+  let lfoSnapsAt = 0;
+  let scopeLoop = 0;
+  function drawScopes() {
+    scopeLoop = 0;
+    if (!lfoSnaps) return;
+    const since = Math.min(0.5, (performance.now() - lfoSnapsAt) / 1000);
+    const lfos = store.state.lfos;
+    let seen = false;
+    for (const [id, box] of boxes) {
+      if (!box.scope || !box.node.offsetParent) continue;
+      const m = store.state.mappings.find((x) => x.id === id);
+      const lfo = lfos[box.lfoIndex];
+      if (!m || !lfo) continue;
+      seen = true;
+      box.scope.draw({ shape: lfo.shape, snap: lfoSnaps[box.lfoIndex], since, amount: m.amount, shaped: shapedBy(m, true) });
+    }
+    for (const view of lfoPictures) {
+      if (!view.scope.node.offsetParent || !lfos[view.index]) continue;
+      seen = true;
+      view.scope.draw({ shape: lfos[view.index].shape, snap: lfoSnaps[view.index], since });
+    }
+    if (seen && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) scopeLoop = requestAnimationFrame(drawScopes);
   }
 
   // ------------------------------------------------------------- actions --
@@ -278,41 +315,55 @@ export function mountModPanel(roots, ui) {
   }
 
   // ---------------------------------------------------------------- LFOs --
-  // Their own tab: for each LFO a live meter, its shape as a row of small
-  // pictures, tempo sync, and the rate (which only counts when it runs free).
+  // An LFO's own settings: its shape as a row of small pictures, and its
+  // rate, which is in Hz or, with Sync on, a length in bars and beats
+  // locked to the tempo (syncBar). They are shown in every box the LFO
+  // moves a slider from and on the LFOs tab, so each set is told when
+  // another changes the LFO.
+  let lfoViews = [];
+  let lfoPictures = [];
+  function lfoControls(i) {
+    const lfo = store.state.lfos[i];
+    const patch = (p) => store.patchItem('lfos', lfo.id, p);
+    const shape = choice({ label: `LFO ${i + 1} shape`, cls: 'shape', options: SHAPE_ICONS, value: lfo.shape, onChange: (v) => patch({ shape: v }) });
+    const rate = syncBar({
+      label: `LFO ${i + 1} rate`,
+      free: { label: `LFO ${i + 1} rate in Hz`, min: 0.01, max: 10, step: 0.01, value: lfo.rate, reset: 1, unit: ' Hz', onInput: (v) => patch({ rate: v }) },
+      lengths: SYNC_LENGTHS,
+      nameOf: syncName,
+      sync: lfo.sync ?? 0,
+      onSync: (v) => patch({ sync: v }),
+    });
+    lfoViews.push({ index: i, node: rate.node, shape, rate });
+    return { shape: shape.node, rate: rate.node };
+  }
+  function syncLfoViews() {
+    lfoViews = lfoViews.filter((v) => v.node.isConnected);
+    for (const v of lfoViews) {
+      const lfo = store.state.lfos[v.index];
+      if (!lfo) continue;
+      v.shape.set(lfo.shape);
+      v.rate.set({ sync: lfo.sync ?? 0, value: lfo.rate });
+    }
+  }
+
+  // Their own tab: for each LFO its picture and its settings.
   const lfoHost = el('div', { class: 'lfo-list' });
-  let lfoMeters = [];
 
   function buildLfos() {
-    lfoMeters = [];
-    lfoHost.replaceChildren(
+    lfoPictures = [];
+    lfoHost.replaceChildren();
+    lfoViews = lfoViews.filter((v) => v.node.isConnected);
+    lfoHost.append(
       ...store.state.lfos.map((lfo, i) => {
-        const patch = (p) => store.patchItem('lfos', lfo.id, p);
-        const fill = el('i');
-        lfoMeters.push({ id: `lfo.${i + 1}`, fill });
-        const rate = bar({ label: `LFO ${i + 1} rate in Hz`, min: 0.01, max: 10, step: 0.01, value: lfo.rate, reset: 1, unit: ' Hz', onInput: (v) => patch({ rate: v }) });
-        const free = (sync) => {
-          rate.node.classList.toggle('idle', sync > 0);
-          rate.node.title = sync > 0 ? 'Locked to the tempo: the rate is not used' : '';
-        };
-        const shape = choice({ label: `LFO ${i + 1} shape`, cls: 'shape', options: SHAPE_ICONS, value: lfo.shape, onChange: (v) => patch({ shape: v }) });
-        const sync = choice({
-          label: `LFO ${i + 1} tempo sync`,
-          cls: 'sync',
-          options: SYNC_ICONS,
-          value: lfo.sync ?? 0,
-          onChange: (v) => {
-            patch({ sync: v });
-            free(v);
-          },
-        });
-        free(lfo.sync ?? 0);
+        const rows = lfoControls(i);
+        const scope = lfoScope({ label: `LFO ${i + 1}: its shape, and where it is` });
+        lfoPictures.push({ index: i, scope });
         return el('div', { class: 'lfo' }, [
-          el('div', { class: 'lfo-head' }, [el('span', { class: 'lfo-name', text: `LFO ${i + 1}` }), el('div', { class: 'mod-meter bipolar', title: 'What it is doing now' }, [fill])]),
+          el('div', { class: 'lfo-head' }, [el('span', { class: 'lfo-name', text: `LFO ${i + 1}` }), scope.node]),
           el('div', { class: 'mod-grid' }, [
-            el('span', { class: 'caps', text: 'shape' }), shape.node,
-            el('span', { class: 'caps', text: 'tempo sync' }), sync.node,
-            el('span', { class: 'caps', text: 'rate' }), rate.node,
+            el('span', { class: 'caps', text: 'shape' }), rows.shape,
+            el('span', { class: 'caps', text: 'rate' }), rows.rate,
           ]),
         ]);
       }),
@@ -364,10 +415,10 @@ export function mountModPanel(roots, ui) {
       }
     }
     showBoxMeters(m.values);
-    for (const meter of lfoMeters) {
-      const v = Math.max(-1, Math.min(1, m.values[meter.id] ?? 0));
-      meter.fill.style.left = `${v < 0 ? 50 + v * 50 : 50}%`;
-      meter.fill.style.width = `${Math.abs(v) * 50}%`;
+    if (m.lfos) {
+      lfoSnaps = m.lfos;
+      lfoSnapsAt = performance.now();
+      if (!scopeLoop) drawScopes();
     }
     // (The source lists are asked for afresh each time a menu opens.)
     if (grew) buildActions();
@@ -385,7 +436,9 @@ export function mountModPanel(roots, ui) {
       const dragged = op.patch && Object.keys(op.patch).every((k) => k === 'amount' || k === 'offset' || k === 'smooth');
       if (!dragged || remote) buildMappings();
     }
-    if (op.op === 'item' && op.list === 'lfos' && remote) buildLfos();
+    // (Not rebuilt: a bar being dragged in one place must stay under the
+    // pointer while the other places follow it.)
+    if (op.op === 'item' && op.list === 'lfos') syncLfoViews();
   });
 
   roots.edit.append(

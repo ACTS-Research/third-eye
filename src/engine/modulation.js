@@ -5,30 +5,10 @@
 import { KNOB_ACTIONS, TOGGLE_ACTIONS, runAction, setFade, setMixB } from '../shared/actions.js';
 import { paramRange, paramUnit, paramValue } from '../effects/index.js';
 import { macroValue, resolveMacros } from '../shared/macros.js';
-import { SOURCES, describeSource } from '../shared/sources.js';
+import { SOURCES, describeSource, lfoValue } from '../shared/sources.js';
 import { clamp } from '../shared/util.js';
 
 const MIX_RANGE = { min: 0, max: 1 };
-
-function lfoValue(shape, phase, state) {
-  switch (shape) {
-    case 'triangle':
-      return 1 - 4 * Math.abs(phase - 0.5);
-    case 'saw':
-      return phase * 2 - 1;
-    case 'square':
-      return phase < 0.5 ? 1 : -1;
-    case 'random':
-      return state.hold;
-    case 'drift': {
-      // Smoothstep between two random values per cycle.
-      const t = phase * phase * (3 - 2 * phase);
-      return state.from + (state.hold - state.from) * t;
-    }
-    default:
-      return Math.sin(phase * Math.PI * 2);
-  }
-}
 
 export class Modulation {
   constructor(store) {
@@ -114,6 +94,7 @@ export class Modulation {
       if (wrapped) {
         st.from = st.hold;
         st.hold = Math.random() * 2 - 1;
+        st.turn = (st.turn ?? 0) ^ 1;
       }
       this.values.set(lfo.id, lfoValue(lfo.shape, st.phase, st));
     });
@@ -233,6 +214,18 @@ export class Modulation {
       }
       v[m.key] = clamp(v[m.key], min, max);
     }
+  }
+
+  // Where each LFO is in its cycle, for the edit screen to draw: its phase,
+  // which of two cycles it is in (`turn`), how many cycles a second it is
+  // making (`cps`, from the tempo when it is locked to it), and what Random
+  // steps and Drift are going from and to.
+  lfoSnapshot(bpm) {
+    return this.store.state.lfos.map((lfo, i) => {
+      const st = this.lfoState[i];
+      const r = (x) => Math.round(x * 1000) / 1000;
+      return { phase: r(st?.phase ?? 0), turn: st?.turn ?? 0, cps: lfo.sync > 0 ? bpm / 60 / lfo.sync : lfo.rate, from: r(st?.from ?? 0), hold: r(st?.hold ?? 0) };
+    });
   }
 
   snapshot() {

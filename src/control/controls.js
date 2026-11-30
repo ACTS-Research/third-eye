@@ -441,3 +441,84 @@ export function choice({ options, value, onChange, label = '', cls = '' }) {
     },
   };
 }
+
+// The mark for "locked to the tempo": a metronome (mock-up I1, design/sync/).
+// The inside of an <svg viewBox="0 0 24 24">.
+export const SYNC_ICON = '<path d="M8.5 20.5L10.6 3.5h2.8l2.1 17ZM6.5 20.5h11M12 15.5L18.5 6.5"/>';
+
+// A rate that can be locked to the tempo (mock-ups S1 and R1, design/sync/):
+// a Sync switch, then one bar. Sync off, the bar is the rate in its own
+// units (`free`: what bar() takes). Sync on, the same place is a row of
+// `lengths` (beats to a cycle, in the order they are laid out) with the
+// chosen one lit: a choice, not a quantity, so it is not filled up to it.
+// `sync` is the length in use, 0 for off. onSync(beats | 0) hears the
+// switch and the row; the rate is heard through free.onInput.
+// Returns { node, set({ sync, value }) }.
+export function syncBar({ label = '', free, lengths, nameOf, sync = 0, onSync }) {
+  let current = sync;
+  // The length to come back to when Sync is switched on again.
+  let last = sync > 0 ? sync : lengths.includes(4) ? 4 : lengths[0];
+  const rate = bar({ ...free, label: free.label ?? label });
+  const button = el('button', { type: 'button', class: 'switch sync-switch', title: 'Sync: lock to the tempo', 'aria-label': `${label}: sync to the tempo` });
+  button.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round">${SYNC_ICON}</svg><span>Sync</span>`;
+  const steps = el('input', { type: 'range', class: 'bar steps', min: '0', max: String(lengths.length - 1), step: '1', 'aria-label': `${label}: length of one cycle, locked to the tempo` });
+  const said = el('input', { type: 'text', class: 'bar-value', readOnly: true, tabIndex: -1, 'aria-hidden': 'true' });
+  const stepField = el('span', { class: 'bar-field sync-steps' }, [steps, said]);
+
+  function show() {
+    const on = current > 0;
+    button.setAttribute('aria-pressed', String(on));
+    rate.node.hidden = on;
+    stepField.hidden = !on;
+    if (!on) return;
+    const n = lengths.length;
+    const i = Math.max(0, lengths.indexOf(current));
+    steps.value = String(i);
+    steps.setAttribute('aria-valuetext', nameOf(current));
+    said.value = nameOf(current);
+    const a = (i / n) * 100;
+    const b = ((i + 1) / n) * 100;
+    // The lit block, over the lines between the blocks.
+    steps.style.background = `linear-gradient(90deg, transparent ${a}%, var(--ink) ${a}%, var(--ink) ${b}%, transparent ${b}%), repeating-linear-gradient(90deg, transparent 0, transparent calc(${100 / n}% - 1px), var(--line) calc(${100 / n}% - 1px), var(--line) ${100 / n}%), var(--bg)`;
+  }
+  function choose(beats) {
+    if (beats === current) return;
+    current = beats;
+    if (beats > 0) last = beats;
+    show();
+    onSync?.(current);
+  }
+  button.addEventListener('click', () => choose(current > 0 ? 0 : last));
+  // The pointer picks the block it is over (a range input would pick by
+  // where its thumb would be, which is not quite the same place).
+  const at = (e) => {
+    const r = steps.getBoundingClientRect();
+    choose(lengths[Math.min(lengths.length - 1, Math.floor(clamp((e.clientX - r.left) / r.width, 0, 0.9999) * lengths.length))]);
+  };
+  steps.addEventListener('pointerdown', (e) => {
+    if (e.button) return;
+    e.preventDefault();
+    steps.setPointerCapture?.(e.pointerId);
+    steps.focus();
+    at(e);
+  });
+  steps.addEventListener('pointermove', (e) => {
+    if (e.buttons & 1 && steps.hasPointerCapture?.(e.pointerId)) at(e);
+  });
+  steps.addEventListener('mousedown', (e) => e.preventDefault());
+  // (The arrow keys still move it, a block at a time.)
+  steps.addEventListener('input', () => choose(lengths[Number(steps.value)]));
+  show();
+  return {
+    node: el('span', { class: 'sync-bar' }, [button, rate.node, stepField]),
+    rate,
+    set({ sync: s, value }) {
+      if (value !== undefined) rate.set(value);
+      if (s !== undefined && s !== current) {
+        current = s;
+        if (s > 0) last = s;
+        show();
+      }
+    },
+  };
+}

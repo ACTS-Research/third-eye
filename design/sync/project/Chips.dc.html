@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>S2 A row of lengths, as on the LFOs tab</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@500;700;800&amp;family=JetBrains+Mono:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#02060a}
+button{font-family:'JetBrains Mono',monospace;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 640px; height: 560px; position: relative; overflow: hidden; background: #02060a; color: #7ce3ff; font-family: 'JetBrains Mono', monospace; font-size: 13px; box-sizing: border-box; padding: 20px; display: flex; flex-direction: column; gap: 14px">
+  <div style="display: flex; justify-content: space-between; align-items: center">
+    <span style="font-size: 11px; letter-spacing: 0.1em; color: #64b7ce">EDIT · MODULATION</span>
+    <div style="display: flex; align-items: center; gap: 8px">
+      <button style="{{tapStyle}}"><span>T</span><b style="font: 700 18px/1 'Big Shoulders Display', sans-serif">TAP</b></button>
+      <span style="border: 1px solid #2c515d; padding: 5px 8px">120</span>
+      <span>BPM</span>
+    </div>
+  </div>
+  <div style="border: 1px solid #7ce3ff; padding: 14px; display: flex; flex-direction: column; gap: 12px">
+    <div style="display: flex; align-items: center; gap: 10px">
+      <b style="flex-grow: 1; min-width: 0; font: 700 22px/1.1 'Big Shoulders Display', sans-serif; letter-spacing: 0.02em">LFO 2 → 1 FALSE COLOUR / THERMAL · CONTRAST</b>
+      <button aria-pressed="true" style="padding: 7px 16px; border: 1px solid #7ce3ff; background: #7ce3ff; color: #00141c; font-weight: 700; letter-spacing: 0.08em">ON</button>
+      <button aria-label="Close" style="padding: 7px 12px; border: 1px solid #2c515d; background: transparent; color: #7ce3ff">×</button>
+    </div>
+    <div style="position: relative; height: 8px; border: 1px solid #2c515d" role="img" aria-label="What the LFO is doing now">
+      <span aria-hidden="true" style="{{meterFill}}"></span>
+      <span aria-hidden="true" style="position: absolute; top: -2px; bottom: -2px; left: 50%; width: 1px; background: #2c515d"></span>
+    </div>
+    <div style="display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.3fr); gap: 10px; align-items: center">
+      <button style="display: flex; justify-content: space-between; padding: 8px 12px; border: 1px solid #7ce3ff; background: transparent; color: #7ce3ff"><span>LFO 2</span><span aria-hidden="true">▾</span></button>
+      <span aria-hidden="true">→</span>
+      <button style="display: flex; justify-content: space-between; gap: 8px; padding: 8px 12px; border: 1px solid #7ce3ff; background: transparent; color: #7ce3ff"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">1 False Colour / Thermal · Contrast</span><span aria-hidden="true">▾</span></button>
+    </div>
+    <div style="border-top: 1px solid #2c515d; padding-top: 12px; display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 10px 12px; align-items: center">
+      <span style="grid-column: 1 / -1; font-size: 12px; color: #64b7ce">LFO 2 is shared: it also moves 2 other sliders in this preset.</span>
+      <span style="letter-spacing: 0.1em">SHAPE</span>
+      <div style="display: flex; gap: 6px">
+        <sc-for list="{{shapes}}" as="s" hint-placeholder-count="6">
+          <button onClick="{{s.pick}}" aria-label="{{s.label}}" aria-pressed="{{s.on}}" style="{{s.style}}"><svg width="30" height="18" viewBox="0 0 24 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="{{s.d}}"></path></svg></button>
+        </sc-for>
+      </div>
+      <span style="letter-spacing: 0.1em; align-self: start; padding-top: 6px">TEMPO SYNC</span>
+      <div style="display: flex; flex-wrap: wrap; gap: 6px">
+        <sc-for list="{{lens}}" as="l" hint-placeholder-count="10">
+          <button onClick="{{l.pick}}" aria-pressed="{{l.on}}" style="{{l.style}}">{{l.label}}</button>
+        </sc-for>
+      </div>
+      <span style="{{rateLabelStyle}}">RATE</span>
+      <div style="{{rateRowStyle}}">
+        <button onPointerDown="{{down}}" onPointerMove="{{move}}" onPointerUp="{{up}}" aria-label="Rate in Hz: drag" style="position: relative; flex-grow: 1; height: 30px; padding: 0; border: 1px solid #7ce3ff; background: transparent; touch-action: none; overflow: hidden; cursor: ew-resize">
+          <span aria-hidden="true" style="{{barFill}}"></span>
+        </button>
+        <b style="width: 96px; flex-shrink: 0; text-align: right; font: 700 22px/1 'Big Shoulders Display', sans-serif">{{hzText}}</b>
+      </div>
+      <span style="letter-spacing: 0.1em">AMOUNT</span>
+      <div style="display: flex; gap: 8px; align-items: center">
+        <div style="position: relative; flex-grow: 1; height: 30px; border: 1px solid #7ce3ff; box-sizing: border-box"><span aria-hidden="true" style="position: absolute; top: 0; bottom: 0; left: 43%; width: 7%; background: #7ce3ff"></span></div>
+        <b style="width: 96px; flex-shrink: 0; text-align: right; font: 700 22px/1 'Big Shoulders Display', sans-serif">-0.14</b>
+      </div>
+    </div>
+    <div><button style="padding: 6px 12px; border: 1px solid #2c515d; background: transparent; color: #7ce3ff; letter-spacing: 0.08em">MORE</button></div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":640,"height":560}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { t: 0, shape: 'sine', synced: true, len: 4, rate: 1 };
+    this.press = false;
+  }
+  componentDidMount() {
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    let n = 0;
+    const tick = () => {
+      if ((n++ & 1) === 0) this.setState({ t: performance.now() });
+      this.raf = requestAnimationFrame(tick);
+    };
+    this.raf = requestAnimationFrame(tick);
+  }
+  componentWillUnmount() {
+    cancelAnimationFrame(this.raf);
+  }
+  wave(shape, pos) {
+    const f = pos - Math.floor(pos);
+    if (shape === 'triangle') return 1 - 4 * Math.abs(f - 0.5);
+    if (shape === 'saw') return 2 * f - 1;
+    if (shape === 'square') return f < 0.5 ? 1 : -1;
+    if (shape === 'random') {
+      const x = Math.sin(Math.floor(pos) * 127.1 + 3.7) * 43758.5453;
+      return (x - Math.floor(x)) * 2 - 1;
+    }
+    if (shape === 'drift') return Math.sin(pos * 2.3) * 0.6 + Math.sin(pos * 0.7 + 1) * 0.4;
+    return Math.sin(f * Math.PI * 2);
+  }
+  renderVals() {
+    const INK = '#7ce3ff';
+    const ON = '#00141c';
+    const LINE = '#2c515d';
+    const { t, shape, synced, len, rate } = this.state;
+    // Slowest on the left, fastest on the right, like the bar in Hz.
+    const LENS = [[64, '16 bars'], [32, '8 bars'], [16, '4 bars'], [8, '2 bars'], [4, '1 bar'], [2, '2 beats'], [1, '1 beat'], [0.5, '1/2 beat'], [0.25, '1/4 beat']];
+    const SHAPES = [
+      ['sine', 'Sine', 'M2 8C5 0 9 0 12 8S19 16 22 8'],
+      ['triangle', 'Triangle', 'M2 12L7 4L12 12L17 4L22 12'],
+      ['saw', 'Ramp up', 'M2 12L11 4V12L20 4V12'],
+      ['square', 'Square', 'M2 12V4H11V12H20V4'],
+      ['random', 'Random steps', 'M2 10H6V4H10V13H14V7H18V11H22'],
+      ['drift', 'Drift', 'M2 9C5 4 7 13 10 8S15 5 17 9S20 12 22 7'],
+    ];
+    const beats = (t / 1000) * 2; // 120 BPM
+    const phase = beats - Math.floor(beats);
+    const v = this.wave(shape, synced ? beats / len : (t / 1000) * rate);
+    const idx = Math.max(0, LENS.findIndex((l) => l[0] === len));
+    const chip = (on) => 'padding: 5px 8px; display: flex; align-items: center; border: 1px solid ' + (on ? INK : LINE) + '; background: ' + (on ? INK : 'transparent') + '; color: ' + (on ? ON : INK);
+    const at = (e) => {
+      const r = e.currentTarget.getBoundingClientRect();
+      return Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+    };
+    const apply = (e) => {
+      // (Dragging the rate takes the LFO off the tempo, as touching it should.)
+      this.setState({ synced: false, rate: Math.round(0.01 * Math.pow(1000, at(e)) * 100) / 100 });
+    };
+    const share = Math.log10(Math.max(0.01, rate) / 0.01) / 3;
+    const SHORT = { 64: '16 bars', 32: '8 bars', 16: '4 bars', 8: '2 bars', 4: '1 bar', 2: '2 beats', 1: '1 beat', 0.5: '1/2', 0.25: '1/4' };
+    return {
+      tapStyle: 'display: flex; gap: 14px; align-items: baseline; padding: 5px 10px; border: 2px solid ' + INK + '; background: ' + (phase < 0.3 ? INK : 'transparent') + '; color: ' + (phase < 0.3 ? ON : INK),
+      meterFill: 'position: absolute; top: 0; bottom: 0; background: ' + INK + '; left: ' + (v < 0 ? 50 + v * 50 : 50).toFixed(2) + '%; width: ' + (Math.abs(v) * 50).toFixed(2) + '%',
+      shapes: SHAPES.map(([id, label, d]) => ({ label, d, on: shape === id, style: chip(shape === id), pick: () => this.setState({ shape: id }) })),
+      lens: [{ label: 'Free', on: !synced, style: chip(!synced) + '; letter-spacing: 0.06em', pick: () => this.setState({ synced: false }) }].concat(LENS.map(([n]) => ({ label: SHORT[n], on: synced && len === n, style: chip(synced && len === n), pick: () => this.setState({ synced: true, len: n }) }))),
+      rateLabelStyle: 'letter-spacing: 0.1em' + (synced ? '; opacity: 0.4' : ''),
+      rateRowStyle: 'display: flex; gap: 8px; align-items: center' + (synced ? '; opacity: 0.4' : ''),
+      barFill: 'position: absolute; top: 0; bottom: 0; left: 0; background: ' + INK + '; width: ' + (share * 100).toFixed(1) + '%',
+      hzText: rate.toFixed(2) + ' Hz',
+      down: (e) => {
+        if (e.currentTarget.setPointerCapture) e.currentTarget.setPointerCapture(e.pointerId);
+        this.press = true;
+        apply(e);
+      },
+      move: (e) => {
+        if (this.press) apply(e);
+      },
+      up: () => {
+        this.press = false;
+      },
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -54,7 +54,7 @@ try {
   await control.keyboard.press('Enter');
   check('typing a BPM sets the tempo', await settle(() => state(() => window.thirdEye.store.state.tempo.bpm === 90), 'typed bpm'));
   await control.evaluate(() => window.thirdEye.ui.setView('edit'));
-  check('LFOs offer tempo sync on the edit screen', (await control.locator('#lfo-panel').textContent()).includes('tempo sync'));
+  check('LFOs offer tempo sync on the edit screen', (await control.locator('#lfo-panel .sync-switch').count()) === 4);
 
   console.log('offline reload');
   const ready = await settle(() => control.evaluate(() => window.thirdEye.ui.offline === 'ready'), 'service worker ready', 20000);

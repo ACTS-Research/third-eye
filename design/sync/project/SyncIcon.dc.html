@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>I1 to I3 A sync icon for tight places</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@500;700;800&amp;family=JetBrains+Mono:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#02060a}
+button{font-family:'JetBrains Mono',monospace;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 640px; height: 330px; position: relative; overflow: hidden; background: #02060a; color: #7ce3ff; font-family: 'JetBrains Mono', monospace; font-size: 13px; box-sizing: border-box; padding: 20px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px">
+  <sc-for list="{{icons}}" as="c" hint-placeholder-count="3">
+    <div style="border: 1px solid #2c515d; padding: 14px; display: flex; flex-direction: column; gap: 14px">
+      <span style="font-size: 12px; letter-spacing: 0.08em">{{c.name}}</span>
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <span style="font-size: 11px; color: #64b7ce">WITH ROOM</span>
+        <div><button onClick="{{c.toggle}}" aria-pressed="{{c.on}}" style="{{c.wideStyle}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="{{c.d}}"></path></svg><span>SYNC</span></button></div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <span style="font-size: 11px; color: #64b7ce">TIGHT</span>
+        <div><button onClick="{{c.toggle}}" aria-pressed="{{c.on}}" aria-label="Sync to the tempo" title="Sync to the tempo" style="{{c.tightStyle}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="{{c.d}}"></path></svg></button></div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <span style="font-size: 11px; color: #64b7ce">IN USE: A PRESET'S FADE</span>
+        <div style="display: flex; align-items: center; gap: 6px">
+          <span style="letter-spacing: 0.1em">FADE</span>
+          <span style="flex-grow: 1; border: 1px solid #7ce3ff; padding: 6px 8px; text-align: right">{{c.value}}</span>
+          <button onClick="{{c.toggle}}" aria-pressed="{{c.on}}" aria-label="Sync to the tempo" title="Sync to the tempo" style="{{c.tightStyle}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="{{c.d}}"></path></svg></button>
+        </div>
+      </div>
+    </div>
+  </sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":640,"height":330}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { on: { metronome: true, notes: false, arrows: false } };
+  }
+  renderVals() {
+    const INK = '#7ce3ff';
+    const ON = '#00141c';
+    const ICONS = [
+      ['metronome', 'I1 · METRONOME', 'M8.5 20.5L10.6 3.5h2.8l2.1 17ZM6.5 20.5h11M12 15.5L18.5 6.5'],
+      ['notes', 'I2 · NOTES', 'M5 17.5a2.6 2 0 1 0 5.2 0a2.6 2 0 1 0-5.2 0ZM14 15.5a2.6 2 0 1 0 5.2 0a2.6 2 0 1 0-5.2 0ZM10.2 17.5V6l9-2v11.5M10.2 9.2l9-2'],
+      ['arrows', 'I3 · CIRCLING ARROWS', 'M4.5 11a7.5 7.5 0 0 1 13.2-4.3M19 3.5v4h-4M19.5 13a7.5 7.5 0 0 1-13.2 4.3M5 20.5v-4h4'],
+    ];
+    const face = (on) => 'border: 1px solid ' + INK + '; background: ' + (on ? INK : 'transparent') + '; color: ' + (on ? ON : INK);
+    return {
+      icons: ICONS.map(([id, name, d]) => {
+        const on = !!this.state.on[id];
+        return {
+          name,
+          d,
+          on,
+          value: on ? '1 bar' : '2.0 s',
+          toggle: () => this.setState({ on: Object.assign({}, this.state.on, { [id]: !on }) }),
+          wideStyle: 'display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; letter-spacing: 0.08em; ' + face(on) + (on ? '; font-weight: 700' : ''),
+          tightStyle: 'display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; flex-shrink: 0; ' + face(on),
+        };
+      }),
+    };
+  }
+}
+</script>
+</body>
+</html>

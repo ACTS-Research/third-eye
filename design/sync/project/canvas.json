@@ -1,0 +1,81 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-11-29T23:55:00Z"
+  },
+  "title": "Third Eye: tempo sync on an LFO",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 640,
+      "h": 560,
+      "title": "S1 A Sync switch beside the rate: one bar, in Hz or in bars and beats",
+      "is_interactive": true
+    },
+    "Chips.dc.html": {
+      "x": 720,
+      "y": 0,
+      "w": 640,
+      "h": 560,
+      "title": "S2 As on the LFOs tab now: a row of lengths, with Free, and the rate under it",
+      "is_interactive": true
+    },
+    "Line.dc.html": {
+      "x": 1440,
+      "y": 0,
+      "w": 640,
+      "h": 560,
+      "title": "S3 One line that opens: the box stays short until you want the LFO",
+      "is_interactive": true
+    },
+    "Scope.dc.html": {
+      "x": 0,
+      "y": 680,
+      "w": 640,
+      "h": 600,
+      "title": "D1 A small waveform: the shape, with what reaches the slider drawn on it",
+      "is_interactive": true
+    },
+    "Meter.dc.html": {
+      "x": 720,
+      "y": 680,
+      "w": 640,
+      "h": 600,
+      "title": "D2 The meter as now, but showing what reaches the slider",
+      "is_interactive": true
+    },
+    "RateBar.dc.html": {
+      "x": 1440,
+      "y": 680,
+      "w": 640,
+      "h": 320,
+      "title": "R1 and R2 The bar when synced: one block lit, or filled by length",
+      "is_interactive": true
+    },
+    "SyncIcon.dc.html": {
+      "x": 1440,
+      "y": 1120,
+      "w": 640,
+      "h": 330,
+      "title": "I1 to I3 A sync icon for tight places",
+      "is_interactive": true
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "Chips.dc.html",
+    "Line.dc.html",
+    "Scope.dc.html",
+    "Meter.dc.html",
+    "RateBar.dc.html",
+    "SyncIcon.dc.html"
+  ],
+  "notes": {},
+  "designSystems": []
+}

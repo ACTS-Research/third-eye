@@ -667,7 +667,15 @@ done. Afterwards the button names the source, and a click on it brings
 range mode back. **More settings →** in the same menu opens the
 **Modulation** tab on that slider's box, for the rest. Each box there is one
 source moving one slider (`Phone · Roll → 1 Video Feedback · rotate`), with
-a thin meter showing the source live. **Source** and **Slider** are menus,
+a thin meter of **what reaches the slider** now: the source through the
+box's amount, offset and invert, so it shrinks as Amount is turned down and
+goes the other way when Amount is negative. When the source is an **LFO**
+the box has a small picture in place of the meter (the LFO's shape drawn
+faintly at full height, and brightly on it what reaches the slider, with a
+dot where the LFO is now) and the LFO's own **Shape** and **Rate**, the
+same controls as on the LFOs tab. An LFO is shared: there are four to a
+preset, and changing one here changes it for every slider it moves; the box
+says how many. **Source** and **Slider** are menus,
 so a box can be re-aimed; **Amount** (-1..1 of the slider's range) and
 **Smoothing** are
 always there, and **More** opens **Offset**, **Invert** and how it is
@@ -677,13 +685,19 @@ removes it. A preset can have any number, and one slider can be moved by
 more than one source. **+ Add modulation** on the tab aims at the slider
 touched last. Wet / dry can be moved too.
 
-**LFOs.** The fourth tab holds the four LFOs. Each has a meter showing what
-it is doing, its **shape** as a row of small pictures (sine, triangle, ramp
-up, square, random steps, drift), **tempo sync**, and **rate**. Tempo sync
-is a row of buttons: **Free**, then one cycle every 4, 2 or 1 bars (a
-numbered bar) or every 2, 1, ½ or ¼ beats (a half, quarter, eighth or
-sixteenth note); each says what it is when the pointer rests on it. The rate
-only counts while the LFO runs free; locked to the tempo it is dimmed.
+**LFOs.** The fourth tab holds the four LFOs. Each has a picture of what it
+is doing (two cycles of its shape, with a dot where it is now), its
+**shape** as a row of small pictures (sine, triangle, ramp up, square,
+random steps, drift), and its **rate**. Rate is a **Sync** switch (the
+metronome) and one bar. Sync off, the bar is the rate in Hz. **Sync on, the
+LFO is locked to the tempo** and the same bar is a row of nine lengths with
+one lit: 16, 8, 4, 2 bars, 1 bar, 2 beats, 1 beat, ½ and ¼ beat, slowest at
+the left and fastest at the right, as in Hz. Click or drag along it, or use
+the arrow keys. Switching Sync off and on again comes back to the length it
+had, and the rate in Hz is kept meanwhile. Random steps and Drift cannot be
+drawn ahead of time: their picture shows the cycle just finished and the
+one in progress, and the dot crosses the right half only. The same Shape
+and Rate are in every Modulation box whose source is that LFO.
 
 **Blink.** `B`, the Blink button and any trigger bound to Blink do one
 thing, and each preset says what: a sudden move of sliders you choose, to
@@ -820,8 +834,8 @@ strip, and Next and Prev walk the presets.
 **Tempo.** Tap `T` (or the **Tap** button, or a MIDI pad mapped to it) in
 time, at least twice; the last eight taps are averaged, and the button blinks
 on the beat. A single tap just moves the downbeat. The BPM can also be typed
-next to the button. Each LFO has a **tempo sync** setting on the Edit screen
-(from a quarter of a beat to four bars); the Tempo sources can be mapped like
+next to the button. Each LFO has a **Sync** switch on the Edit screen
+(from a quarter of a beat to sixteen bars); the Tempo sources can be mapped like
 any other, and the beat pulse works as a trigger. The tempo belongs to the show, not
 to a preset. It can also follow a MIDI clock, or be sent as one: see
 **MIDI clock** under [MIDI, audio and vision](#midi-audio-and-vision).
@@ -1268,6 +1282,7 @@ npm test
 | `tests/time-scan.mjs` | Time's reach (the frames in use cover 1, 4 and 8 seconds), Time and Scan with each choice of **driven by**, the motion map made only when Motion drives, the edit screen's rows and names, Scan's lift and direction, segmentation switching itself on for the body and off ten seconds after, and left alone when switched on in Setup |
 | `tests/midi-audio.mjs` | Audio analysis on Chromium's fake microphone; MIDI through a stand-in device, MIDI map mode for buttons, presets, faders and parameters |
 | `tests/clock.mjs` | MIDI clock, the arithmetic alone (no browser, a few seconds): the speed and the beat read from incoming pulses with wobble, a change of speed, Start, Stop, Continue, a Song Position and a clock that stops arriving; the pulses handed over when sending (even, on the app's beats, never twice, Start on a beat, Stop, a change of tempo, a tap, a page that could not run) |
+| `tests/lfo-sync.mjs` | An LFO's settings and picture in the Modulation boxes and on the LFOs tab: the Sync switch and its one bar (Hz, or nine lengths with one lit; click, drag, arrow keys), 8 and 16 bars, every place showing the same LFO following the others, a locked LFO keeping the tempo's time, the waveform with what reaches the slider on it (amount, negative amount, offset, shape, Random steps), the meter of what reaches the slider for a source that is not an LFO, nothing running out of its box, a reload |
 | `tests/midi-clock.mjs` | MIDI clock in the app, `/control` making the picture, stand-in devices: Setup's Clock row, following (the speed read, EXT on the perform screen, Tap off, Start, Stop, no clock arriving, a named device), sending (pulses at the show's tempo, Start on a beat from the button and `K`, Stop, a typed tempo, switching off, a device not connected) |
 | `tests/phone-sound.mjs` | The phone's sound as a control signal: Send sound on the phone, iPhone as the Mac's audio input, the level and a band following the phone's (stand-in) microphone, the line saying what arrives, nothing played, the sound surviving a camera flip, switching it off, going back to the Mac's own input |
 | `tests/midi-show.mjs` | A show's own MIDI controls on the screen, with `/control` making the picture and a stand-in controller: the alert when one is connected and nothing is mapped, the strip of MIDI map naming the show, **Set up** (the standard layout by two gestures with its mistakes, skips and Cancel; a copy of another show's; Clear all), the pads and knobs then working, the Show menu's way in, Setup's two lists |
@@ -1376,7 +1391,7 @@ else. Check these the first time you use them:
 - **A show's steps** (the running order before shows): building and
   stepping them on the Mac, and the phone's six buttons following a show of
   more than six steps.
-- **The edit screen's LFOs tab** (shape pictures, note-value tempo sync),
+- **The edit screen's LFOs tab** (shape pictures, the Sync switch and its bar, the LFO's picture),
   dragging effects to reorder, and **the Setup screen's menus and bars**.
 - **Running with no output window, and moving the picture** by opening and
   closing it: that the iPhone reconnects by itself each time and how long it

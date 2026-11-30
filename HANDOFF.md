@@ -274,6 +274,55 @@ are sidelined (see "Ideas raised and not started").
   microphone is open.
 - **What the owner is to try** is in the README ("The iPhone's sound").
 
+**Tempo sync, stage 1: the LFO in the Modulation box (built 30 November).**
+The owner asked where tempo could be used ("we should be able to turn sync
+on and off in many places"; the LFO editing page "does not have a tempo
+sync": it did, but only on the LFOs tab). The review and its four stages
+are under "Tempo sync: the stages" below. Mock-ups
+https://claude.ai/artifact/WDmiXSZGqUnAvNENLV2Seu (`design/sync/`); chosen:
+S1, "change the LFOs tab to match", D1 for LFOs and D2 for the rest, R1, I1.
+
+- **`syncBar`** (`controls.js`): the Sync switch (metronome `SYNC_ICON` and
+  the word) and one bar. Off: `bar()` in Hz. On: `input.bar.steps`, a range
+  input painted as nine blocks with one lit; the pointer picks the block
+  it is over (not where a range thumb would be), the arrow keys step it.
+  It remembers the last length for when Sync comes back on (in the
+  control, not in the state: after a reload it is one bar). **This is the
+  control meant for the later stages**; a duration would fill by length
+  instead (R2), since there both modes are lengths.
+- **Lengths:** `LFO_SYNC` gains 8 and 16 bars (32, 64 beats);
+  `SYNC_LENGTHS` is the order on the bar, slowest first; `syncName`.
+  The state is unchanged: `lfo.sync` in beats, 0 free.
+- **`lfoControls(i)`** (`mod-panel.js`): shape and rate for LFO i, made for
+  every box whose source is that LFO and for the LFOs tab. All of them are
+  in `lfoViews`, and every `item` op on `lfos` sets them (no rebuild: a
+  bar being dragged stays under the pointer).
+- **The picture** (`lfo-scope.js`): two cycles, the shape faint and what
+  reaches the slider bright (`shapedBy`: invert and offset, then amount; no
+  smoothing), a dot. The engine now says where each LFO is: `lfos` in the
+  `sources` message, from `Modulation.lfoSnapshot(bpm)`: `{ phase, turn,
+  cps, from, hold }`. Between messages (15 a second) the dot is moved on at
+  `cps`. Random steps and Drift: left half the cycle just finished, right
+  half the one in progress. `lfoValue` moved to `shared/sources.js`.
+- **The meter** in a box whose source is not an LFO now shows what reaches
+  the slider (was: the raw source): from the middle when added to the
+  dialled value, from the low end when it replaces it; smoothed here by
+  the mapping's own smoothing.
+- **Tests:** `lfo-sync.mjs` (37). The LFO checks in `edit-screen.mjs` were
+  cut down to what that suite does not cover: it stops on a drag before
+  reaching them in the sandbox.
+- **Not seen on the owner's Mac.**
+
+**Tempo sync: the stages** (the owner chose to start with 1; nothing else
+is decided). 1, built: above. 2: the same switch on durations (preset and
+step fades, the Time effect's reach and delay, Blink's rise and fall). 3:
+the effects that move by themselves (Kaleidoscope spin, Thermal colour
+cycle, Displacement and Noise speed): their motion has to come from the
+beat in the shader, not from seconds. 4, new behaviours and their own
+conversation: loading a preset or step on the next beat or bar; the
+running order advancing every N bars. Also raised: the metronome alone,
+without the word, where space is tight (the strip, the perform screen).
+
 **Fade to black, and a knob on the mix (built 28 November, the owner asked
 for both after trying the LPD8).** Mock-ups for the fade
 https://claude.ai/artifact/NZismouSJAfb4T3ewgYTVB (`design/fade/`); F1

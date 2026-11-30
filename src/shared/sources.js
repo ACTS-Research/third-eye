@@ -131,4 +131,33 @@ export function sourceLabel(id) {
 export const LFO_SHAPES = { Sine: 'sine', Triangle: 'triangle', 'Ramp up': 'saw', Square: 'square', 'Random steps': 'random', Drift: 'drift' };
 export const LFO_COUNT = 4;
 // Length of one LFO cycle in beats when locked to the tempo; 0 = free-running.
-export const LFO_SYNC = { 'Free (rate in Hz)': 0, '4 bars': 16, '2 bars': 8, '1 bar': 4, '2 beats': 2, '1 beat': 1, '1/2 beat': 0.5, '1/4 beat': 0.25 };
+// (8 and 16 bars since 30 November 2026, for slow sweeps.)
+export const LFO_SYNC = { 'Free (rate in Hz)': 0, '16 bars': 64, '8 bars': 32, '4 bars': 16, '2 bars': 8, '1 bar': 4, '2 beats': 2, '1 beat': 1, '1/2 beat': 0.5, '1/4 beat': 0.25 };
+// The lengths as a bar lays them out: slowest on the left, fastest on the
+// right, the same way round as the rate in Hz.
+export const SYNC_LENGTHS = Object.values(LFO_SYNC).filter((beats) => beats > 0).sort((a, b) => b - a);
+export const syncName = (beats) => Object.keys(LFO_SYNC).find((name) => LFO_SYNC[name] === beats) ?? `${beats} beats`;
+
+// What an LFO puts out, -1..1, at `phase` (0..1) of its cycle. `state` holds
+// what Random steps and Drift go by: { from, hold }, the level of the cycle
+// before and of this one. Used by the engine, and by the edit screen to
+// draw the shape.
+export function lfoValue(shape, phase, state) {
+  switch (shape) {
+    case 'triangle':
+      return 1 - 4 * Math.abs(phase - 0.5);
+    case 'saw':
+      return phase * 2 - 1;
+    case 'square':
+      return phase < 0.5 ? 1 : -1;
+    case 'random':
+      return state.hold;
+    case 'drift': {
+      // Smoothstep between two random values per cycle.
+      const t = phase * phase * (3 - 2 * phase);
+      return state.from + (state.hold - state.from) * t;
+    }
+    default:
+      return Math.sin(phase * Math.PI * 2);
+  }
+}

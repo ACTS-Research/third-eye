@@ -148,18 +148,16 @@ try {
   check('shape is a row of six small pictures, the current one marked', (await lfo.locator('.choice.shape button').count()) === 6 && (await lfo.locator('.choice.shape button svg path').count()) === 6 && (await lfo.locator('.choice.shape button[aria-checked=true]').getAttribute('title')) === 'Sine');
   await lfo.locator('.choice.shape button[data-value="square"]').click();
   check('a click on a picture chooses that shape', await settle(() => state(() => window.thirdEye.store.state.lfos[0].shape === 'square'), 'shape') && (await lfo.locator('.choice.shape button[aria-checked=true]').getAttribute('title')) === 'Square');
-  await lfo.locator('.bar-value').fill('2.5');
+  await lfo.locator('.bar-field:not(.sync-steps) .bar-value').fill('2.5');
   await control.keyboard.press('Enter');
   check('rate is a bar with a number', await settle(() => state(() => window.thirdEye.store.state.lfos[0].rate === 2.5), 'rate'));
-  const sync = control.locator('#lfo-panel .lfo').nth(3).locator('.choice.sync');
-  check('tempo sync is the word Free and seven note values, each with a tooltip', (await sync.locator('button').count()) === 8 && (await sync.locator('button').first().textContent()) === 'Free' && (await sync.locator('button svg').count()) === 7 && (await sync.locator('button').evaluateAll((list) => list.every((b) => b.title.length > 5 && b.getAttribute('aria-label') === b.title))), (await sync.locator('button').evaluateAll((list) => list.map((b) => b.title))).join(' | '));
-  check('the quarter note says what it is', (await sync.locator('button[data-value="1"]').getAttribute('title')) === 'One cycle every 1 beat (a quarter note)');
-  await sync.locator('button[data-value="4"]').click();
-  check('a click on one locks the LFO to that length', await settle(() => state(() => window.thirdEye.store.state.lfos[3].sync === 4), 'sync') && (await sync.locator('button[aria-checked=true]').getAttribute('title')) === 'One cycle every 1 bar');
-  check('a synced LFO\'s rate is dimmed: it is not used', await control.locator('#lfo-panel .lfo').nth(3).locator('.bar-field').evaluate((n) => n.classList.contains('idle')) && !(await lfo.locator('.bar-field').evaluate((n) => n.classList.contains('idle'))));
-  await sync.locator('button[data-value="0"]').click();
-  check('Free unlocks it again', await settle(() => state(() => window.thirdEye.store.state.lfos[3].sync === 0), 'free') && !(await control.locator('#lfo-panel .lfo').nth(3).locator('.bar-field').evaluate((n) => n.classList.contains('idle'))));
-  check('each LFO has a meter that moves', await settle(() => lfo.locator('.mod-meter i').evaluate((i) => parseFloat(i.style.width) > 0), 'lfo meter'));
+  // (Sync, its bar of lengths and the LFO's picture: tests/lfo-sync.mjs.)
+  const sync = control.locator('#lfo-panel .lfo').nth(3).locator('.sync-switch');
+  await sync.click();
+  check('Sync locks the LFO to the tempo, one bar to begin with', await settle(() => state(() => window.thirdEye.store.state.lfos[3].sync === 4), 'sync') && (await sync.getAttribute('aria-pressed')) === 'true');
+  await sync.click();
+  check('and off unlocks it again', await settle(() => state(() => window.thirdEye.store.state.lfos[3].sync === 0), 'free'));
+  check('each LFO has a picture with a dot on it', (await control.locator('#lfo-panel .lfo-scope .dot').count()) === 4);
 
   console.log('it is saved');
   check('all of it went into the preset', await settle(() => state(() => {
