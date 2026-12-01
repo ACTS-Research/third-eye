@@ -6,10 +6,11 @@
 // screen was opened.
 
 import { MACRO_COUNT, macroUnit, resolveMacros } from '../shared/macros.js';
-import { MAX_FADE } from '../shared/presets.js';
+import { FADE_LENGTHS, MAX_FADE } from '../shared/presets.js';
+import { syncName } from '../shared/sources.js';
 import { sceneOf } from '../shared/state.js';
 import { debounce, el } from '../shared/util.js';
-import { digitsFor } from './controls.js';
+import { digitsFor, syncField } from './controls.js';
 import { mountBlink } from './blink-panel.js';
 import { attachPreview } from './preview.js';
 
@@ -25,15 +26,18 @@ export function mountEdit(root, ui) {
     placeholder: 'Preset name',
     oninput: () => presets.update(presets.current, { name: name.value.trim() || 'Untitled' }),
   });
-  const fade = el('input', {
-    type: 'number',
-    min: '0',
-    max: String(MAX_FADE),
-    step: '0.1',
+  // The preset's own fade: seconds typed, or locked to the tempo (the
+  // metronome; mock-up T1, design/sync2/). A preset with none of its own
+  // shows the default, as it will load with it.
+  const fade = syncField({
     id: 'preset-fade',
-    oninput: () => {
-      const v = Number(fade.value);
-      if (Number.isFinite(v)) presets.update(presets.current, { fade: Math.min(MAX_FADE, Math.max(0, v)) });
+    label: 'Fade in',
+    lengths: FADE_LENGTHS,
+    nameOf: syncName,
+    max: MAX_FADE,
+    onChange: ({ seconds, beats }) => {
+      if (seconds !== undefined && seconds !== null) presets.update(presets.current, { fade: seconds });
+      if (beats !== undefined) presets.update(presets.current, { fadeBeats: beats, fade: presets.list[presets.current]?.fade ?? store.state.globals.fadeTime });
     },
   });
   const saved = el('span', { class: 'dim small saved' });
@@ -41,7 +45,7 @@ export function mountEdit(root, ui) {
   const duplicate = el('button', { text: 'Duplicate', title: 'A copy of this preset, placed after it', onclick: () => {
     const i = presets.current;
     const index = presets.addFromLive(`${presets.list[i].name} copy`, i);
-    presets.update(index, { fade: presets.list[i].fade });
+    presets.update(index, { fade: presets.list[i].fade, fadeBeats: presets.list[i].fadeBeats ?? null });
     ui.editPreset(index);
   } });
   const revert = el('button', { class: 'revert', text: 'Revert', title: 'Back to how this preset was when you opened it', onclick: () => {
@@ -76,7 +80,7 @@ export function mountEdit(root, ui) {
     presets.remove(presets.current);
     ui.setView('perform');
   } });
-  const fadeFields = el('div', { class: 'row grow' }, [el('label', { for: 'preset-fade', text: 'Fade in' }), fade, el('span', { text: 's' })]);
+  const fadeFields = el('div', { class: 'row grow' }, [el('label', { for: 'preset-fade', text: 'Fade in' }), fade.node]);
   const presetActions = el('div', { class: 'row' }, [duplicate, revert, remove]);
 
   const head = el('div', { class: 'edit-head' }, [
@@ -219,7 +223,8 @@ export function mountEdit(root, ui) {
     saveNew.hidden = !!p;
     if (p) {
       if (document.activeElement !== name) name.value = p.name;
-      if (document.activeElement !== fade) fade.value = String(p.fade ?? store.state.globals.fadeTime);
+      const own = p.fade !== null || p.fadeBeats;
+      fade.set({ seconds: p.fade ?? store.state.globals.fadeTime, beats: own ? p.fadeBeats : store.state.globals.fadeBeats || null });
       if (!opened || opened.index !== i) {
         opened = { index: i, preset: structuredClone(p) };
         ui.markChanges?.();

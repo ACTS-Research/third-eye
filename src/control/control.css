@@ -143,7 +143,7 @@ main { flex: 1; min-height: 0; }
 .big.blackout b { font-size: 44px; font-weight: 800; line-height: 0.9; }
 .big.blackout.on { animation: blink 0.7s steps(2) infinite; }
 .tempo { display: grid; grid-template-columns: minmax(0, 1fr) 64px auto; gap: 6px; align-items: center; }
-.tap { position: relative; display: flex; justify-content: space-between; align-items: baseline; padding: 8px 10px; border: 2px solid var(--ink); }
+.tap { position: relative; display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; border: 2px solid var(--ink); }
 .tap b { font: 700 24px/1 var(--display); }
 .tap.beat { background: var(--ink); color: var(--on-ink); }
 .tempo input { padding: 6px 4px; text-align: right; }
@@ -475,6 +475,22 @@ input.bar.steps::-moz-range-thumb { width: 0; }
 .lfo-scope .dot { position: absolute; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 1px var(--bg); }
 .lfo-head .lfo-scope { height: 36px; }
 .lfo-shared { line-height: 1.4; }
+/* A length of time locked to the tempo: on a bar (syncBar with a note under
+   it) and in a small typed field (syncField: the metronome alone). */
+.sync-bar.noted { row-gap: 3px; }
+.sync-bar .sync-note { grid-column: 2; min-height: 15px; line-height: 1.3; }
+/* In a parameter's row, with the Fader and Mod buttons beside it: the
+   metronome alone, a narrower figure, and the line on a row of its own. */
+.param .sync-bar { column-gap: 6px; }
+.param .sync-bar .sync-switch.tight { width: 26px; height: 24px; }
+.param .sync-bar .bar-field { grid-template-columns: minmax(40px, 180px) 62px; }
+.param .sync-bar input.bar-value { width: 62px; }
+.param > .sync-note { grid-column: 2 / -1; line-height: 1.3; margin: -2px 0 4px; }
+.sync-field { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.sync-field input[type='number'] { width: 64px; }
+.sync-field .menu.sync-length { min-width: 96px; }
+.sync-switch.tight { display: inline-grid; place-items: center; width: 30px; height: 30px; padding: 0; flex-shrink: 0; }
+.sync-switch.tight svg { width: 17px; height: 17px; }
 .binding .menu, .row .menu { min-width: 0; }
 /* (A wide button in a panel is made tall for its wrapped label; a menu is
    one line whatever its width.) */

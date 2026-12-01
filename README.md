@@ -575,7 +575,7 @@ to fold its card.
 | --- | --- |
 | Video Feedback | Zoom / rotate / shift / decay of its own previous output; four blend modes. Each runs from nothing at all to violent: zoom from half to double on every frame, rotate up to a quarter turn a frame, decay from none to never fading |
 | Trails | Lighten, smear, add or darken persistence |
-| Time | Each point of the picture looks some way into the past. **reach** is how far back the oldest picture is, from 1 to 8 seconds (256 past pictures, a little softer than the live one). **delay** is how far back every point looks at least, **spread** how much further back the driver sends it (to the left: the other way round). **driven by** chooses what decides (see below); with **Itself**, **shape** does: the whole frame at once, down, across, from the centre, or the picture's own brightness (slit-scan). (Called Time Delay / Slit-scan before 24 November 2026; presets that used it look as they did) |
+| Time | Each point of the picture looks some way into the past. **reach** is how far back the oldest picture is, from 1 to 8 seconds (256 past pictures, a little softer than the live one); the metronome beside it locks it to the tempo (one beat to four bars, as far as that comes to within 1 to 8 seconds), and it then follows the tempo as it changes. **delay** is how far back every point looks at least, **spread** how much further back the driver sends it (to the left: the other way round). **driven by** chooses what decides (see below); with **Itself**, **shape** does: the whole frame at once, down, across, from the centre, or the picture's own brightness (slit-scan). (Called Time Delay / Slit-scan before 24 November 2026; presets that used it look as they did) |
 | Scan | The picture as scan lines, each lifted into relief by what drives it (to start with, its own brightness), like a landscape seen from the front: a nearer line that rises hides the ones behind. **lines** is how many, **lift** how high (to the left, pushed down), **thickness** of the gap between two lines; **between** fills the gaps with black, the picture dimmed, or the picture; **colour** is the picture's own or white; **direction** runs the lines across or down |
 | Kaleidoscope / Mirror | Segments, spin, or plain left/right, top/bottom and quad mirrors |
 | Rotate / Counter-rotate | Follows the phone's roll: `follow` 1 keeps the horizon level, -1 doubles the roll |
@@ -699,6 +699,33 @@ drawn ahead of time: their picture shows the cycle just finished and the
 one in progress, and the dot crosses the right half only. The same Shape
 and Rate are in every Modulation box whose source is that LFO.
 
+#### Lengths locked to the tempo
+
+Wherever a time is set, **Sync** (the metronome) can lock it to the tempo:
+a preset's fade, a step's fade, the default fade, Blink's attack and
+release, and the Time effect's reach. (An LFO's rate has the same switch:
+see LFOs above.) Off, the time is in seconds, as typed or dragged. On, it
+is a length in beats and bars, and the seconds are kept for when Sync goes
+off again.
+
+- **On a bar** (Blink, the default fade, Time's reach) the switch sits
+  beside the bar, and the bar becomes a row of lengths that fills as far as
+  the one chosen, the longest at the right. A line under it says what the
+  length comes to now (`= 2.00 s at 120`).
+- **In a small field** (a preset's and a step's fade) there is the
+  metronome alone, and the field becomes a menu of lengths.
+- **The tempo is the one in force**: a followed MIDI clock's, a stopped
+  clock's held one, or the show's own.
+- **A fade or a blink takes its length when it starts**: it does not
+  stretch if the tempo changes while it runs. Time's reach follows the
+  tempo all the while.
+- **A length the control cannot do at the tempo** is hatched on the bar.
+  If the tempo moves under one that is chosen, it is held at the limit and
+  the line says so (`4 bars is 16.0 s at 60: held at 8.0 s, the most this
+  can do.`): Time can reach back 8 seconds at most, Blink's attack lasts 5
+  at most and its release 10, a fade 30.
+- A fade still starts when it is asked for, not on the next beat.
+
 **Blink.** `B`, the Blink button and any trigger bound to Blink do one
 thing, and each preset says what: a sudden move of sliders you choose, to
 places you choose, and back. It is set on the **Blink** tab of the Edit
@@ -717,6 +744,9 @@ screen. (Called Glitch until 24 November 2026, on the G key; Blackout was B. Pre
   at once), **release** how long they take to come back (a third of a
   second to start with). With **hold** on they stay thrown for as long as
   the key, button or trigger is down, and come back when it is let go.
+  Attack and release each have a **Sync** switch: on, the time is a length
+  in beats and bars (a quarter beat to four bars) at the tempo when the
+  blink is fired; see [Lengths locked to the tempo](#lengths-locked-to-the-tempo).
 - **scatter** lets each press land a little differently around the places
   you chose: at 0 it is the same every time.
 - The tab lists the jumps by name, each with a ✕ (point at one for its
@@ -748,7 +778,13 @@ stores a chain, its mappings, its LFO settings and its pinned faders, plus:
 - **A name** and **a fade-in time**, set on its Edit screen. Loading a preset
   crossfades over that time: both chains run and are blended, so the change is
   smooth even between unrelated effects. Presets without their own time use
-  **Setup → Preset library → Default fade**.
+  **Setup → Preset library → Default fade**. The **metronome** beside the
+  field locks the fade to the tempo: the field gives way to a menu of
+  lengths, half a beat to eight bars, and the fade is as long as that
+  comes to at the tempo when the preset is loaded. A step of the running
+  order has the same field and metronome in its Note pop-up (blank: the
+  preset's own), and the Default fade has a Sync switch. See
+  [Lengths locked to the tempo](#lengths-locked-to-the-tempo).
 - **An Edit screen** (the **Edit** button on the tile). Everything changed
   there is saved into the preset as you go; **Revert** restores it to how it
   was when the screen was opened. **Duplicate** and **Delete preset** are
@@ -1283,6 +1319,7 @@ npm test
 | `tests/midi-audio.mjs` | Audio analysis on Chromium's fake microphone; MIDI through a stand-in device, MIDI map mode for buttons, presets, faders and parameters |
 | `tests/clock.mjs` | MIDI clock, the arithmetic alone (no browser, a few seconds): the speed and the beat read from incoming pulses with wobble, a change of speed, Start, Stop, Continue, a Song Position and a clock that stops arriving; the pulses handed over when sending (even, on the app's beats, never twice, Start on a beat, Stop, a change of tempo, a tap, a page that could not run) |
 | `tests/lfo-sync.mjs` | An LFO's settings and picture in the Modulation boxes and on the LFOs tab: the Sync switch and its one bar (Hz, or nine lengths with one lit; click, drag, arrow keys), 8 and 16 bars, every place showing the same LFO following the others, a locked LFO keeping the tempo's time, the waveform with what reaches the slider on it (amount, negative amount, offset, shape, Random steps), the meter of what reaches the slider for a source that is not an LFO, nothing running out of its box, a reload |
+| `tests/sync-times.mjs` | Lengths of time locked to the tempo: a preset's fade and a step's fade (the field, the metronome, the menu of lengths, the menu opening inside the step's pop-up, what the tiles say, the fade the engine is asked for at two tempos), the default fade, Blink's attack and release (the bar that fills by length, the line under it, how long a blink takes to rise), Time's reach (following the tempo, held at 8 s with the line saying so, hatched blocks), room in the rows, a show file, a reload |
 | `tests/midi-clock.mjs` | MIDI clock in the app, `/control` making the picture, stand-in devices: Setup's Clock row, following (the speed read, EXT on the perform screen, Tap off, Start, Stop, no clock arriving, a named device), sending (pulses at the show's tempo, Start on a beat from the button and `K`, Stop, a typed tempo, switching off, a device not connected) |
 | `tests/phone-sound.mjs` | The phone's sound as a control signal: Send sound on the phone, iPhone as the Mac's audio input, the level and a band following the phone's (stand-in) microphone, the line saying what arrives, nothing played, the sound surviving a camera flip, switching it off, going back to the Mac's own input |
 | `tests/midi-show.mjs` | A show's own MIDI controls on the screen, with `/control` making the picture and a stand-in controller: the alert when one is connected and nothing is mapped, the strip of MIDI map naming the show, **Set up** (the standard layout by two gestures with its mistakes, skips and Cancel; a copy of another show's; Clear all), the pads and knobs then working, the Show menu's way in, Setup's two lists |

@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Four lamps on the Tap tile, six ways</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@500;700;800&amp;family=JetBrains+Mono:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#02060a}
+button{font-family:'JetBrains Mono',monospace;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 1440px; height: 300px; position: relative; overflow: hidden; background: #02060a; color: #7ce3ff; font-family: 'JetBrains Mono', monospace; font-size: 13px; box-sizing: border-box; padding: 20px; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px">
+  <sc-for list="{{ways}}" as="w" hint-placeholder-count="6">
+    <div style="border: 1px solid #2c515d; padding: 14px; display: flex; flex-direction: column; gap: 12px">
+      <span style="font-size: 12px; letter-spacing: 0.08em">{{w.name}}</span>
+      <div style="border: 2px solid #7ce3ff; padding: 8px 10px; height: 56px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between"><span>B</span><b style="font: 700 24px/1 'Big Shoulders Display', sans-serif">BLINK</b></div>
+      <div style="display: grid; grid-template-columns: minmax(0, 1fr) 54px auto; gap: 6px; align-items: center; padding-bottom: 10px">
+        <button onClick="{{w.tap}}" aria-label="Tap tempo" style="{{w.tile}}">
+          <span>T</span>
+          <b style="font: 700 24px/1 'Big Shoulders Display', sans-serif">TAP</b>
+          <span aria-hidden="true" style="{{w.lampBox}}">
+            <sc-for list="{{w.lamps}}" as="l" hint-placeholder-count="4">
+              <span style="{{l.style}}"></span>
+            </sc-for>
+          </span>
+        </button>
+        <span style="border: 1px solid #2c515d; padding: 6px 4px; text-align: right">120</span>
+        <span>BPM</span>
+      </div>
+      <span style="font-size: 12px; line-height: 1.45; color: #64b7ce">{{w.says}}</span>
+    </div>
+  </sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":300}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { t: 0, zero: 0 };
+  }
+  componentDidMount() {
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const tick = () => {
+      this.setState({ t: performance.now() });
+      this.raf = requestAnimationFrame(tick);
+    };
+    this.raf = requestAnimationFrame(tick);
+  }
+  componentWillUnmount() {
+    cancelAnimationFrame(this.raf);
+  }
+  renderVals() {
+    const INK = '#7ce3ff';
+    const LINE = '#2c515d';
+    const { t, zero } = this.state;
+    const beats = ((t - zero) / 1000) * 2; // 120 BPM; a tap puts the beat on one
+    const phase = beats - Math.floor(beats);
+    const beat = ((Math.floor(beats) % 4) + 4) % 4;
+    // Lit for the first half of its beat.
+    const lit = (k) => k === beat && phase < 0.5;
+    const tap = () => this.setState({ zero: performance.now(), t: performance.now() });
+    const tile = (extra) => 'position: relative; display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; border: 2px solid ' + INK + '; background: transparent; color: ' + INK + '; ' + extra;
+    const four = (style) => [0, 1, 2, 3].map((k) => ({ style: style(k) }));
+    return {
+      ways: [
+        {
+          name: 'L1 · BARS, NO OUTLINES',
+          tile: tile('padding-bottom: 13px'),
+          lampBox: 'position: absolute; left: 10px; right: 10px; bottom: 5px; display: flex; gap: 3px',
+          lamps: four((k) => 'height: 4px; flex: ' + (k === 0 ? 1.6 : 1) + ' 1 0; background: ' + (lit(k) ? INK : LINE)),
+          says: 'As P4, without the outlines: each bar is faint, and bright on its beat.',
+        },
+        {
+          name: 'L2 · SMALL SQUARES',
+          tile: tile('padding-bottom: 15px'),
+          lampBox: 'position: absolute; left: 10px; bottom: 5px; display: flex; gap: 5px',
+          lamps: four((k) => 'height: 6px; width: ' + (k === 0 ? 12 : 6) + 'px; background: ' + (lit(k) ? INK : LINE)),
+          says: 'Four small squares at the bottom left; the first, beat one, is twice as wide.',
+        },
+        {
+          name: 'L3 · DOTS',
+          tile: tile('padding-bottom: 16px'),
+          lampBox: 'position: absolute; left: 10px; bottom: 5px; display: flex; align-items: center; gap: 6px',
+          lamps: four((k) => 'border-radius: 50%; width: ' + (k === 0 ? 8 : 6) + 'px; height: ' + (k === 0 ? 8 : 6) + 'px; background: ' + (lit(k) ? INK : LINE)),
+          says: 'Four dots; beat one is a little larger.',
+        },
+        {
+          name: 'L4 · IN THE CORNER',
+          tile: tile(''),
+          lampBox: 'position: absolute; top: 5px; right: 5px; display: flex; gap: 3px',
+          lamps: four((k) => 'width: ' + (k === 0 ? 9 : 5) + 'px; height: 5px; background: ' + (lit(k) ? INK : LINE)),
+          says: 'Four squares in the top right corner, out of the way of the letters.',
+        },
+        {
+          name: 'L5 · THE BOTTOM EDGE',
+          tile: tile(''),
+          lampBox: 'position: absolute; left: 0; right: 0; bottom: 0; display: flex; gap: 2px',
+          lamps: four((k) => 'height: 4px; flex: 1 1 0; background: ' + (lit(k) ? INK : 'transparent')),
+          says: 'Nothing is drawn until its beat: a quarter of the bottom edge thickens, left to right.',
+        },
+        {
+          name: 'L6 · UNDER THE TILE',
+          tile: tile(''),
+          lampBox: 'position: absolute; left: -2px; right: -2px; bottom: -10px; display: flex; gap: 3px',
+          lamps: four((k) => 'height: 4px; flex: ' + (k === 0 ? 1.6 : 1) + ' 1 0; background: ' + (lit(k) ? INK : LINE)),
+          says: 'The tile is untouched. The four bars sit just under it.',
+        },
+      ].map((w) => Object.assign(w, { tap })),
+    };
+  }
+}
+</script>
+</body>
+</html>

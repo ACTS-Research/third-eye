@@ -14,6 +14,7 @@
 // not part of a show.
 
 import { factoryPresets } from './factory-presets.js';
+import { syncName } from './sources.js';
 import { sanitizeActions, sanitizeScene, sceneOf } from './state.js';
 import { readJSON, uid, writeJSON } from './util.js';
 
@@ -33,6 +34,29 @@ const cleanFade = (value) => {
   const fade = Number(value);
   return value !== null && value !== undefined && value !== '' && Number.isFinite(fade) ? Math.min(MAX_FADE, Math.max(0, fade)) : null;
 };
+
+// A fade locked to the tempo (30 November 2026; mock-up T1, design/sync2/):
+// beside `fade`, in seconds, a preset, a step and the default can have
+// `fadeBeats`, one of these lengths in beats. When it has, that is the
+// fade, as long as it comes to at the tempo when the load is made; the
+// seconds are kept for when Sync is switched off again.
+export const FADE_LENGTHS = [0.5, 1, 2, 4, 8, 16, 32];
+export const cleanFadeBeats = (value) => (FADE_LENGTHS.includes(Number(value)) ? Number(value) : null);
+// The fade a load is made with: that of the first of `owners` (a step, its
+// preset, the default) that has one of its own. { fade } in seconds, with
+// `fadeBeats` when it is locked to the tempo (the engine turns that into
+// seconds, having the tempo: engine.js, fadeSeconds).
+export function fadeFor(...owners) {
+  for (const o of owners) {
+    if (o?.fadeBeats) return { fade: o.fade ?? 0, fadeBeats: o.fadeBeats };
+    if (o?.fade !== null && o?.fade !== undefined) return { fade: o.fade };
+  }
+  return { fade: 0 };
+}
+// The default fade, as an owner for fadeFor.
+export const defaultFade = (state) => ({ fade: state.globals.fadeTime, fadeBeats: state.globals.fadeBeats || null });
+// "1 bar" or "2.0 s".
+export const fadeText = ({ fade, fadeBeats }) => (fadeBeats ? syncName(fadeBeats) : `${Number(fade).toFixed(1)} s`);
 
 // A preset: { id, name, fade (seconds to crossfade in; null = the default),
 // scene }. The id never changes, so a step in the running order still finds
@@ -55,6 +79,7 @@ function clean(list, fresh = false) {
         id,
         name: String(p.name ?? 'Untitled').slice(0, 60),
         fade: cleanFade(p.fade),
+        fadeBeats: cleanFadeBeats(p.fadeBeats),
         scene: sanitizeScene(p.scene),
       };
     });
@@ -98,7 +123,8 @@ export function applyPreset(store, index, fade) {
   const list = loadPresets();
   if (!list.length) return;
   const i = ((index % list.length) + list.length) % list.length;
-  store.dispatch({ op: 'scene', scene: list[i].scene, fade: fade ?? list[i].fade ?? store.state.globals.fadeTime, presetIndex: i, offList: true });
+  const how = fade !== undefined && fade !== null ? { fade } : fadeFor(list[i], defaultFade(store.state));
+  store.dispatch({ op: 'scene', scene: list[i].scene, ...how, presetIndex: i, offList: true });
 }
 
 export function stepPreset(store, direction) {
@@ -107,7 +133,7 @@ export function stepPreset(store, direction) {
 }
 
 export function snapshotPreset(store, name, fade = null) {
-  return { id: uid() + uid().slice(0, 2), name, fade, scene: sceneOf(store.state) };
+  return { id: uid() + uid().slice(0, 2), name, fade, fadeBeats: null, scene: sceneOf(store.state) };
 }
 
 // ------------------------------------------------------------------ shows ---
@@ -117,7 +143,7 @@ export function snapshotPreset(store, name, fade = null) {
 function cleanSteps(steps, known) {
   return (Array.isArray(steps) ? steps : [])
     .filter((s) => s && typeof s === 'object' && known.has(s.preset))
-    .map((s) => ({ preset: s.preset, note: String(s.note ?? '').slice(0, MAX_NOTE), fade: cleanFade(s.fade) }));
+    .map((s) => ({ preset: s.preset, note: String(s.note ?? '').slice(0, MAX_NOTE), fade: cleanFade(s.fade), fadeBeats: cleanFadeBeats(s.fadeBeats) }));
 }
 
 const cleanBpm = (value) => {
@@ -220,7 +246,7 @@ export function applyStep(store, index) {
   const step = steps[index];
   if (!step) return;
   const preset = presets[step.index];
-  store.dispatch({ op: 'scene', scene: preset.scene, fade: step.fade ?? preset.fade ?? store.state.globals.fadeTime, presetIndex: step.index, cue: index });
+  store.dispatch({ op: 'scene', scene: preset.scene, ...fadeFor(step, preset, defaultFade(store.state)), presetIndex: step.index, cue: index });
 }
 
 // "Scene n", as a pad asks for it: step n of the live show, or, while the
@@ -248,19 +274,19 @@ export function stepShow(store, direction) {
 // Steps for a file: each points at a preset by its place in the file's list,
 // so the file means the same thing in any browser.
 const stepsOut = (steps, list) =>
-  steps.map((s) => ({ preset: list.findIndex((p) => p.id === s.preset), note: s.note, fade: s.fade })).filter((s) => s.preset >= 0);
+  steps.map((s) => ({ preset: list.findIndex((p) => p.id === s.preset), note: s.note, fade: s.fade, ...(s.fadeBeats ? { fadeBeats: s.fadeBeats } : {}) })).filter((s) => s.preset >= 0);
 
 // Steps read from a file, pointing at `presets` (cleaned from `usable`,
 // which `list`, the file's own list, holds).
 const stepsIn = (steps, list, usable, presets) =>
   (Array.isArray(steps) ? steps : [])
     .filter((s) => s && typeof s === 'object' && list[s.preset] && usable.includes(list[s.preset]))
-    .map((s) => ({ preset: presets[usable.indexOf(list[s.preset])].id, note: String(s.note ?? '').slice(0, MAX_NOTE), fade: cleanFade(s.fade) }));
+    .map((s) => ({ preset: presets[usable.indexOf(list[s.preset])].id, note: String(s.note ?? '').slice(0, MAX_NOTE), fade: cleanFade(s.fade), fadeBeats: cleanFadeBeats(s.fadeBeats) }));
 
 // The library file: every preset and every show. (`order`, the live show's
 // steps, is kept for a browser from before shows.)
 export function exportPresets(list, shows = null) {
-  const presets = list.map(({ name, fade, scene }) => ({ name, fade, scene }));
+  const presets = list.map(({ name, fade, fadeBeats, scene }) => ({ name, fade, ...(fadeBeats ? { fadeBeats } : {}), scene }));
   const live = shows ? liveShow(shows) : null;
   const order = live ? stepsOut(live.steps, list) : [];
   const showsOut = shows ? shows.shows.map((x) => ({ name: x.name, bpm: x.bpm, steps: stepsOut(x.steps, list), ...midiOut(x.midi) })) : [];
@@ -294,7 +320,7 @@ export function parsePresetFile(text) {
 // another browser it is whatever preset sits there.)
 export function exportShow(show, list) {
   const used = [...new Set(show.steps.map((s) => s.preset))].map((id) => list.find((p) => p.id === id)).filter(Boolean);
-  return JSON.stringify({ format: SHOW_TAG, version: 1, name: show.name, bpm: show.bpm, steps: stepsOut(show.steps, used), ...midiOut(show.midi), presets: used.map(({ id, name, fade, scene }) => ({ id, name, fade, scene })) }, null, 2);
+  return JSON.stringify({ format: SHOW_TAG, version: 1, name: show.name, bpm: show.bpm, steps: stepsOut(show.steps, used), ...midiOut(show.midi), presets: used.map(({ id, name, fade, fadeBeats, scene }) => ({ id, name, fade, ...(fadeBeats ? { fadeBeats } : {}), scene })) }, null, 2);
 }
 
 // { name, bpm, steps (pointing at the presets' ids), midi (null when the

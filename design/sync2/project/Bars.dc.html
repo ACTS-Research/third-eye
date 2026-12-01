@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>B1 Sync on a bar: Blink and the Time effect</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@500;700;800&amp;family=JetBrains+Mono:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#02060a}
+button{font-family:'JetBrains Mono',monospace;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 640px; height: 600px; position: relative; overflow: hidden; background: #02060a; color: #7ce3ff; font-family: 'JetBrains Mono', monospace; font-size: 13px; box-sizing: border-box; padding: 20px; display: flex; flex-direction: column; gap: 14px">
+  <div style="display: flex; justify-content: space-between; align-items: center">
+    <span style="font-size: 11px; letter-spacing: 0.1em; color: #64b7ce">EDIT · BLINK, AND THE TIME EFFECT</span>
+    <div style="display: flex; align-items: center; gap: 8px">
+      <button style="{{tapStyle}}"><span>T</span><b style="font: 700 18px/1 'Big Shoulders Display', sans-serif">TAP</b></button>
+      <button onClick="{{toggleBpm}}" aria-label="The tempo: click to change it between 120 and 77" title="Click: 120 or 77" style="border: 1px solid #7ce3ff; background: transparent; color: #7ce3ff; padding: 5px 8px; font-size: 13px">{{bpm}}</button>
+      <span>BPM</span>
+    </div>
+  </div>
+  <div style="border: 1px solid #7ce3ff; padding: 14px; display: flex; flex-direction: column; gap: 12px">
+    <b style="font: 700 20px/1 'Big Shoulders Display', sans-serif; letter-spacing: 0.04em">BLINK</b>
+    <sc-for list="{{blinkRows}}" as="r" hint-placeholder-count="2">
+      <div style="display: flex; flex-direction: column; gap: 4px">
+        <div style="display: grid; grid-template-columns: 84px auto minmax(0, 1fr) 92px; gap: 8px; align-items: center">
+          <span style="letter-spacing: 0.1em">{{r.label}}</span>
+          <button onClick="{{r.toggle}}" aria-pressed="{{r.synced}}" aria-label="{{r.syncLabel}}" style="{{r.syncStyle}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M8.5 20.5L10.6 3.5h2.8l2.1 17ZM6.5 20.5h11M12 15.5L18.5 6.5"></path></svg><span>SYNC</span></button>
+          <button onPointerDown="{{r.down}}" onPointerMove="{{r.move}}" onPointerUp="{{r.up}}" aria-label="{{r.barLabel}}" style="position: relative; display: flex; height: 30px; padding: 0; border: 1px solid #7ce3ff; background: transparent; touch-action: none; overflow: hidden; cursor: ew-resize">
+            <span aria-hidden="true" style="{{r.fill}}"></span>
+            <sc-for list="{{r.cells}}" as="c" hint-placeholder-count="0">
+              <span aria-hidden="true" style="{{c.style}}"></span>
+            </sc-for>
+          </button>
+          <b style="text-align: right; font: 700 22px/1 'Big Shoulders Display', sans-serif">{{r.text}}</b>
+        </div>
+        <span style="margin-left: 92px; min-height: 16px; font-size: 12px; color: #64b7ce">{{r.note}}</span>
+      </div>
+    </sc-for>
+    <div style="display: flex; align-items: center; gap: 12px">
+      <button onClick="{{blink}}" style="padding: 8px 16px; border: 2px solid #7ce3ff; background: #7ce3ff; color: #00141c; font-weight: 700; letter-spacing: 0.08em">BLINK</button>
+      <div style="position: relative; flex-grow: 1; height: 12px; border: 1px solid #2c515d" role="img" aria-label="How far the sliders are thrown now"><span aria-hidden="true" style="{{levelFill}}"></span></div>
+    </div>
+  </div>
+  <div style="border: 1px solid #7ce3ff; padding: 14px; display: flex; flex-direction: column; gap: 12px">
+    <b style="font: 700 20px/1 'Big Shoulders Display', sans-serif; letter-spacing: 0.04em">1 TIME</b>
+    <sc-for list="{{timeRows}}" as="r" hint-placeholder-count="1">
+      <div style="display: flex; flex-direction: column; gap: 4px">
+        <div style="display: grid; grid-template-columns: 84px auto minmax(0, 1fr) 92px; gap: 8px; align-items: center">
+          <span style="letter-spacing: 0.1em">{{r.label}}</span>
+          <button onClick="{{r.toggle}}" aria-pressed="{{r.synced}}" aria-label="{{r.syncLabel}}" style="{{r.syncStyle}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M8.5 20.5L10.6 3.5h2.8l2.1 17ZM6.5 20.5h11M12 15.5L18.5 6.5"></path></svg><span>SYNC</span></button>
+          <button onPointerDown="{{r.down}}" onPointerMove="{{r.move}}" onPointerUp="{{r.up}}" aria-label="{{r.barLabel}}" style="position: relative; display: flex; height: 30px; padding: 0; border: 1px solid #7ce3ff; background: transparent; touch-action: none; overflow: hidden; cursor: ew-resize">
+            <span aria-hidden="true" style="{{r.fill}}"></span>
+            <sc-for list="{{r.cells}}" as="c" hint-placeholder-count="0">
+              <span aria-hidden="true" style="{{c.style}}"></span>
+            </sc-for>
+          </button>
+          <b style="text-align: right; font: 700 22px/1 'Big Shoulders Display', sans-serif">{{r.text}}</b>
+        </div>
+        <span style="margin-left: 92px; min-height: 16px; font-size: 12px; color: #64b7ce">{{r.note}}</span>
+      </div>
+    </sc-for>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":640,"height":600}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = {
+      t: 0,
+      bpm: 120,
+      attack: { sync: false, secs: 0.1, len: 0.5 },
+      release: { sync: true, secs: 0.33, len: 2 },
+      reach: { sync: true, secs: 2, len: 16 },
+      blinkAt: -100000,
+    };
+    this.press = '';
+  }
+  componentDidMount() {
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    let n = 0;
+    const tick = () => {
+      if ((n++ & 1) === 0) this.setState({ t: performance.now() });
+      this.raf = requestAnimationFrame(tick);
+    };
+    this.raf = requestAnimationFrame(tick);
+  }
+  componentWillUnmount() {
+    cancelAnimationFrame(this.raf);
+  }
+  renderVals() {
+    const INK = '#7ce3ff';
+    const ON = '#00141c';
+    const LINE = '#2c515d';
+    const s = this.state;
+    const beat = 60 / s.bpm; // seconds
+    const NAMES = { 0.25: '1/4 beat', 0.5: '1/2 beat', 1: '1 beat', 2: '2 beats', 4: '1 bar', 8: '2 bars', 16: '4 bars' };
+    // Shortest on the left, longest on the right: these are lengths of
+    // time in both modes, so the bar fills as far as the length.
+    const SPECS = {
+      attack: { label: 'ATTACK', min: 0, max: 5, lens: [0.25, 0.5, 1, 2, 4, 8, 16] },
+      release: { label: 'RELEASE', min: 0, max: 10, lens: [0.25, 0.5, 1, 2, 4, 8, 16] },
+      reach: { label: 'REACH', min: 1, max: 8, lens: [1, 2, 4, 8, 16] },
+    };
+    const at = (e) => {
+      const r = e.currentTarget.getBoundingClientRect();
+      return Math.min(0.9999, Math.max(0, (e.clientX - r.left) / r.width));
+    };
+    // The time a control comes to, in seconds, now: its length at this
+    // tempo, held within what the control can do.
+    const seconds = (key) => {
+      const v = s[key];
+      const spec = SPECS[key];
+      return v.sync ? Math.min(spec.max, Math.max(spec.min, v.len * beat)) : v.secs;
+    };
+    const row = (key) => {
+      const v = s[key];
+      const spec = SPECS[key];
+      const set = (patch) => this.setState({ [key]: Object.assign({}, v, patch) });
+      const apply = (e) => {
+        const x = at(e);
+        if (v.sync) set({ len: spec.lens[Math.floor(x * spec.lens.length)] });
+        else set({ secs: Math.round((spec.min + x * x * (spec.max - spec.min)) * 100) / 100 });
+      };
+      const fits = (len) => len * beat >= spec.min - 0.001 && len * beat <= spec.max + 0.001;
+      const i = spec.lens.indexOf(v.len);
+      const held = v.sync && !fits(v.len);
+      return {
+        label: spec.label,
+        synced: v.sync,
+        syncLabel: spec.label + ': sync to the tempo',
+        toggle: () => set({ sync: !v.sync }),
+        syncStyle: 'display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; letter-spacing: 0.08em; border: 1px solid ' + INK + '; background: ' + (v.sync ? INK : 'transparent') + '; color: ' + (v.sync ? ON : INK) + (v.sync ? '; font-weight: 700' : ''),
+        barLabel: v.sync ? spec.label + ': a length in beats and bars, drag' : spec.label + ' in seconds: drag',
+        fill: v.sync ? 'display: none' : 'position: absolute; top: 0; bottom: 0; left: 0; background: ' + INK + '; width: ' + (Math.sqrt((v.secs - spec.min) / (spec.max - spec.min)) * 100).toFixed(1) + '%',
+        // Lit up to the chosen length; a length this tempo puts out of the
+        // control's reach is hatched.
+        cells: v.sync ? spec.lens.map((len, k) => ({ style: 'flex: 1 1 0; border-left: ' + (k ? '1px solid ' + (k <= i ? ON : LINE) : '0') + '; background: ' + (k <= i ? INK : fits(len) ? 'transparent' : 'repeating-linear-gradient(135deg, ' + LINE + ' 0 2px, transparent 2px 6px)') + (k <= i && !fits(len) ? '; opacity: 0.55' : '') })) : [],
+        text: v.sync ? NAMES[v.len] : v.secs.toFixed(2) + ' s',
+        note: v.sync ? (held ? NAMES[v.len] + ' is ' + (v.len * beat).toFixed(1) + ' s at ' + s.bpm + ': held at ' + seconds(key).toFixed(1) + ' s, the ' + (v.len * beat > spec.max ? 'most' : 'least') + ' this can do.' : '= ' + (v.len * beat).toFixed(2) + ' s at ' + s.bpm) : '',
+        down: (e) => {
+          if (e.currentTarget.setPointerCapture) e.currentTarget.setPointerCapture(e.pointerId);
+          this.press = key;
+          apply(e);
+        },
+        move: (e) => {
+          if (this.press === key) apply(e);
+        },
+        up: () => {
+          this.press = '';
+        },
+      };
+    };
+    const beats = (s.t / 1000) / beat;
+    const phase = beats - Math.floor(beats);
+    // The blink: up over the attack, back over the release.
+    const since = (s.t - s.blinkAt) / 1000;
+    const a = seconds('attack');
+    const r = seconds('release');
+    const level = since < 0 ? 0 : since < a ? since / a : since < a + r ? 1 - (since - a) / r : 0;
+    return {
+      bpm: s.bpm,
+      toggleBpm: () => this.setState({ bpm: s.bpm === 120 ? 77 : 120 }),
+      tapStyle: 'display: flex; gap: 14px; align-items: baseline; padding: 5px 10px; border: 2px solid ' + INK + '; background: ' + (phase < 0.3 ? INK : 'transparent') + '; color: ' + (phase < 0.3 ? ON : INK),
+      blinkRows: [row('attack'), row('release')],
+      timeRows: [row('reach')],
+      blink: () => this.setState({ blinkAt: performance.now(), t: performance.now() }),
+      levelFill: 'position: absolute; top: 0; bottom: 0; left: 0; background: ' + INK + '; width: ' + (Math.max(0, Math.min(1, level)) * 100).toFixed(1) + '%',
+    };
+  }
+}
+</script>
+</body>
+</html>

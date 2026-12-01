@@ -4,10 +4,10 @@
 // are generated from the effect's parameter declarations.
 
 import { EFFECTS, EFFECT_BY_ID, paramUnit, paramValue } from '../effects/index.js';
-import { describeSource } from '../shared/sources.js';
+import { describeSource, syncName } from '../shared/sources.js';
 import { makeEffect, sceneOf } from '../shared/state.js';
 import { el } from '../shared/util.js';
-import { bar, choice, menu, toggle } from './controls.js';
+import { bar, choice, menu, syncBar, syncFits, syncNote, toggle } from './controls.js';
 
 const TARGETS = [
   { value: 'all', label: 'Everything' },
@@ -163,7 +163,8 @@ export function mountChain(roots, ui) {
       ui.lastTouched = { uid: item.uid, key };
       ui.onParamTouched?.(`${def.name} · ${label}`);
     };
-    const rowFor = (key, label, field, buttons = []) => el('div', { class: 'param', 'data-key': key }, [el('label', { for: `p-${item.uid}-${key}`, text: label }), field, ...buttons]);
+    // (`under`: a line of its own below the row, from the field to the edge.)
+    const rowFor = (key, label, field, buttons = [], under = null) => el('div', { class: 'param', 'data-key': key }, [el('label', { for: `p-${item.uid}-${key}`, text: label }), field, ...buttons, under]);
 
     // Needs Segmentation (Setup → Vision) to be on for anything but Everything.
     const target = menu({ id: `p-${item.uid}-target`, label: 'Apply to', options: TARGETS, value: item.target, onChange: (v) => store.patchItem('chain', item.uid, { target: v }) });
@@ -171,7 +172,7 @@ export function mountChain(roots, ui) {
     pane.append(rowFor('target', 'apply to', target.node));
 
     const slider = (key, label, spec, value, write) => {
-      const control = bar({
+      const options = {
         id: `p-${item.uid}-${key}`,
         label,
         min: spec.min,
@@ -186,7 +187,34 @@ export function mountChain(roots, ui) {
           touched(key, label);
           write(v);
         },
-      });
+      };
+      // A slider that is a length of time can be locked to the tempo
+      // (mock-up B1, design/sync2/): its beats are kept in the effect's
+      // `sync`, beside its own value in seconds.
+      const lengths = spec.sync ?? null;
+      const locked = lengths
+        ? syncBar({
+            label,
+            free: options,
+            lengths,
+            nameOf: syncName,
+            fill: 'length',
+            tight: true,
+            noteOutside: true,
+            sync: item.sync?.[key] ?? 0,
+            fits: (beats) => syncFits(beats, ui.bpmNow(), spec.min, spec.max),
+            noteOf: (beats) => syncNote(beats, ui.bpmNow(), spec.min, spec.max, syncName),
+            onSync: (beats) => {
+              touched(key, label);
+              const sync = { ...(store.findEffect(item.uid)?.sync ?? {}) };
+              if (beats) sync[key] = beats;
+              else delete sync[key];
+              store.patchItem('chain', item.uid, { sync });
+            },
+          })
+        : null;
+      const control = locked ? locked.rate : bar(options);
+      if (locked) controls.set(`${key}$sync`, { set: (it) => locked.set({ sync: it?.sync?.[key] ?? 0 }), refresh: locked.refresh });
       const pinned = ui.pinIndex?.(item.uid, key) ?? -1;
       const pin = el('button', {
         class: 'pin-toggle',
@@ -249,7 +277,7 @@ export function mountChain(roots, ui) {
         modButton.textContent = now.text;
         modButton.setAttribute('aria-pressed', String(now.on));
       } });
-      return rowFor(key, label, control.node, [pin, el('span', { class: 'mod-pair' }, [modButton, sourceMenu.node])]);
+      return rowFor(key, label, locked ? locked.node : control.node, [pin, el('span', { class: 'mod-pair' }, [modButton, sourceMenu.node])], locked?.note ?? null);
     };
 
     pane.append(slider('mix', def.mixLabel ?? 'wet / dry', { min: 0, max: 1, step: 0.01, default: 1 }, item.mix, (v) => store.patchItem('chain', item.uid, { mix: v })));
@@ -402,10 +430,21 @@ export function mountChain(roots, ui) {
     controls.get('$target')?.set(item.target);
     controls.get('$bypass')?.set(item.bypass);
     controls.get('mix')?.set(item.mix);
-    for (const key of Object.keys(EFFECT_BY_ID[item.type].params)) controls.get(key)?.set(item.params[key]);
+    for (const key of Object.keys(EFFECT_BY_ID[item.type].params)) {
+      controls.get(key)?.set(item.params[key]);
+      controls.get(`${key}$sync`)?.set(item);
+    }
     markChanges();
     applyRange();
   }
+  // (What a locked slider comes to goes by the tempo.)
+  let tempoShown = 0;
+  ui.onStatus?.(() => {
+    const bpm = ui.bpmNow();
+    if (bpm === tempoShown) return;
+    tempoShown = bpm;
+    for (const [key, control] of controls) if (key.endsWith('$sync')) control.refresh();
+  });
 
   store.subscribe((op) => {
     if (op.op === 'scene' || op.op === 'replace') {

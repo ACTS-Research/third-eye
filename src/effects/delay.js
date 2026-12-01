@@ -11,8 +11,10 @@ export default {
   // at most): 512 × 288 × 4 bytes × 256 ≈ 150 MB while Time is in a chain.
   uses: { history: { frames: 256, maxWidth: 512 }, drive: true },
   params: {
-    // How far back the oldest picture is, in seconds.
-    reach: { min: 1, max: 8, default: 1, step: 0.1, curve: 2 },
+    // How far back the oldest picture is, in seconds. It can be locked to
+    // the tempo instead: one of these lengths in beats (`sync`), as far as
+    // that comes to within 1 to 8 s at the tempo.
+    reach: { min: 1, max: 8, default: 1, step: 0.1, curve: 2, sync: [1, 2, 4, 8, 16] },
     // How far back every point looks at least, as a share of reach.
     delay: { min: 0, max: 1, default: 0, step: 0.005 },
     // How much further back the driver sends a point (negative: the other way round).

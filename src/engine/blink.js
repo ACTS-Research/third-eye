@@ -5,6 +5,7 @@
 // of the picture (engine.js decides that from what trigger() returns).
 
 import { paramUnit, paramValue } from '../effects/index.js';
+import { syncSeconds } from '../shared/sources.js';
 
 const MIX = { min: 0, max: 1 };
 
@@ -32,15 +33,18 @@ export class BlinkJump {
     this.held = false;
   }
 
-  frame(dt, blink) {
+  // `bpm`: the tempo now, for an attack or a release locked to it.
+  frame(dt, blink, bpm = 120) {
     if (this.phase === 'idle') return;
+    const attack = blink.attackBeats ? syncSeconds(blink.attackBeats, bpm, 0, 5) : blink.attack;
+    const release = blink.releaseBeats ? syncSeconds(blink.releaseBeats, bpm, 0, 10) : blink.release;
     if (this.phase === 'attack') {
-      this.level = blink.attack > 0 ? Math.min(1, this.level + dt / blink.attack) : 1;
+      this.level = attack > 0 ? Math.min(1, this.level + dt / attack) : 1;
       if (this.level >= 1) this.phase = 'top';
     } else if (this.phase === 'top') {
       if (!this.held) this.phase = 'release';
     } else {
-      this.level = blink.release > 0 ? Math.max(0, this.level - dt / blink.release) : 0;
+      this.level = release > 0 ? Math.max(0, this.level - dt / release) : 0;
       if (this.level <= 0) this.phase = 'idle';
     }
     this.byFx = null;

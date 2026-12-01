@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Z2 The zoom strip with plus and minus</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@500;700;800&amp;family=JetBrains+Mono:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#060303}
+button{font-family:'JetBrains Mono',monospace;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 390px; height: 810px; position: relative; overflow: hidden; background: #060303; color: #ff6b5e; font-family: 'JetBrains Mono', monospace; font-size: 13px; box-sizing: border-box; padding: 8px; display: flex; flex-direction: column; gap: 8px">
+  <div style="display: flex; align-items: center; gap: 8px; height: 36px; border-bottom: 1px solid #5b2622; padding-bottom: 6px">
+    <span aria-hidden="true" style="width: 12px; height: 12px; border-radius: 50%; background: #ff6b5e; flex-shrink: 0"></span>
+    <span style="flex-grow: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">LIVE — streaming to Mac</span>
+    <span style="letter-spacing: 0.14em; color: #cd564c">AKGRZ</span>
+    <button aria-label="Flip the camera" style="width: 34px; height: 30px; padding: 0; border: 1px solid #5b2622; background: transparent; color: #ff6b5e"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5.3M19 3v4h-4M20 12a8 8 0 0 1-14 5.3M5 21v-4h4"></path></svg></button>
+    <button aria-label="Camera settings" style="width: 34px; height: 30px; padding: 0; border: 1px solid #5b2622; background: transparent; color: #ff6b5e"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3ZM12 17a3.5 3.5 0 1 0 0-7a3.5 3.5 0 0 0 0 7Z"></path></svg></button>
+  </div>
+  <div style="position: relative; height: 212px; flex-shrink: 0; border: 1px solid #5b2622; overflow: hidden; background: #1c0830">
+    <div aria-hidden="true" style="{{pictureStyle}}">
+      <span style="position: absolute; left: 0; right: 0; top: 0; height: 34%; background: #47136b"></span>
+      <span style="position: absolute; left: 8%; top: 30%; width: 46%; height: 16%; background: #ff9a3d"></span>
+      <span style="position: absolute; left: 14%; top: 52%; width: 40%; height: 12%; background: #b5367a"></span>
+      <span style="position: absolute; right: 0; top: 0; width: 30%; height: 100%; background: #ffb85c"></span>
+      <span style="position: absolute; left: 50%; top: 50%; width: 34px; height: 34px; margin: -18px 0 0 -18px; border: 2px solid #ff6b5e; border-radius: 50%"></span>
+    </div>
+    <span style="position: absolute; left: 6px; top: 6px; padding: 2px 6px; background: #ff6b5e; color: #140302; font-size: 11px; letter-spacing: 0.1em">MAC OUTPUT</span>
+  </div>
+  <div style="flex-grow: 1; min-height: 0; display: flex; gap: 6px">
+    <div style="flex: 1.15 1 0; min-width: 0; display: flex; flex-direction: column; gap: 6px">
+      <div style="flex-grow: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 6px">
+        <button style="border: 1px solid #5b2622; background: #120706; color: #ff6b5e; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px"><b style="font: 700 26px/1 'Big Shoulders Display', sans-serif">1</b><span style="font-size: 9px; letter-spacing: 0.08em">CLEAN</span></button>
+        <button style="border: 1px solid #5b2622; background: #120706; color: #ff6b5e; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px"><b style="font: 700 26px/1 'Big Shoulders Display', sans-serif">2</b><span style="font-size: 9px; letter-spacing: 0.08em">TUNNEL</span></button>
+        <button style="border: 1px solid #5b2622; background: #120706; color: #ff6b5e; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px"><b style="font: 700 26px/1 'Big Shoulders Display', sans-serif">3</b><span style="font-size: 9px; letter-spacing: 0.08em">KALEIDO</span></button>
+        <button aria-pressed="true" style="border: 1px solid #ff6b5e; background: #ff6b5e; color: #140302; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px"><b style="font: 700 26px/1 'Big Shoulders Display', sans-serif">4</b><span style="font-size: 9px; letter-spacing: 0.08em">THERMAL TRAILS</span></button>
+        <button style="border: 1px solid #5b2622; background: #120706; color: #ff6b5e; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px"><b style="font: 700 26px/1 'Big Shoulders Display', sans-serif">5</b><span style="font-size: 9px; letter-spacing: 0.08em">SLIT-SCAN</span></button>
+        <button style="border: 1px solid #5b2622; background: #120706; color: #ff6b5e; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px"><b style="font: 700 26px/1 'Big Shoulders Display', sans-serif">6</b><span style="font-size: 9px; letter-spacing: 0.08em">NEON EDGES</span></button>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; height: 34px">
+        <button aria-label="Flip the camera" style="border: 1px solid #5b2622; background: #120706; color: #ff6b5e; padding: 0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5.3M19 3v4h-4M20 12a8 8 0 0 1-14 5.3M5 21v-4h4"></path></svg></button>
+        <button aria-label="Torch" style="border: 1px solid #5b2622; background: #120706; color: #ff6b5e; padding: 0"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 2L5 14h6l-1 8l8-12h-6Z"></path></svg></button>
+        <button aria-label="Lock the white balance" style="border: 1px solid #5b2622; background: #120706; color: #ff6b5e; padding: 0; font-size: 12px; font-weight: 700">W</button>
+      </div>
+    </div>
+    <div style="flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 6px">
+      <button style="flex: 1 1 0; border: 2px solid #ff6b5e; background: #120706; color: #ff6b5e; font: 700 22px/1 'Big Shoulders Display', sans-serif">BLINK</button>
+      <button style="flex: 1 1 0; border: 2px solid #ff6b5e; background: #120706; color: #ff6b5e; font: 700 22px/1 'Big Shoulders Display', sans-serif">FREEZE FRAME</button>
+    </div>
+    <button onPointerDown="{{down}}" onPointerMove="{{move}}" onPointerUp="{{up}}" aria-label="Zoom: drag up and down" style="position: relative; width: 56px; flex-shrink: 0; padding: 0; border: 1px solid #ff6b5e; background: #120706; color: #ff6b5e; touch-action: none; overflow: hidden; cursor: ns-resize">
+      <span aria-hidden="true" style="{{fillStyle}}"></span>
+      <span aria-hidden="true" style="{{faceA}}"><span style="{{topStyle}}">{{topText}}</span><span style="{{bottomStyle}}">{{bottomText}}</span></span>
+      <span aria-hidden="true" style="{{faceB}}"><span style="{{topStyle}}">{{topText}}</span><span style="{{bottomStyle}}">{{bottomText}}</span></span>
+      <span aria-hidden="true" style="{{handleStyle}}">{{handleText}}</span>
+      <span aria-hidden="true" style="{{ghostStyle}}"></span>
+      <span aria-hidden="true" style="{{hintStyle}}">DRAG TO ZOOM</span>
+    </button>
+  </div>
+  <div style="{{footStyle}}">
+    <button onClick="{{replay}}" style="padding: 7px 12px; border: 1px solid #ff6b5e; background: transparent; color: #ff6b5e; letter-spacing: 0.08em; font-size: 12px">PLAY THE START AGAIN</button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":810}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.variant = 'signs';
+    this.state = { level: 0, t: 0, startAt: 0, touched: false };
+    this.press = false;
+  }
+  componentDidMount() {
+    this.setState({ startAt: performance.now(), t: performance.now() });
+    if (this.variant !== 'start') return;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const tick = () => {
+      // (Only while the start is playing.)
+      if (!this.state.touched && performance.now() - this.state.startAt < 5200) this.setState({ t: performance.now() });
+      this.raf = requestAnimationFrame(tick);
+    };
+    this.raf = requestAnimationFrame(tick);
+  }
+  componentWillUnmount() {
+    cancelAnimationFrame(this.raf);
+  }
+  renderVals() {
+    const INK = '#ff6b5e';
+    const ON = '#140302';
+    const SOFT = '#cd564c';
+    const variant = this.variant;
+    const { level, t, startAt, touched } = this.state;
+    const figure = (1 + level * 4).toFixed(1) + '×';
+    const set = (e) => {
+      const r = e.currentTarget.getBoundingClientRect();
+      this.setState({ level: Math.min(1, Math.max(0, 1 - (e.clientY - r.top) / r.height)), touched: true });
+    };
+    // The two faces of the strip: outlined, and solid where the fill has reached.
+    const face = 'position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; align-items: center; padding: 8px 0; box-sizing: border-box; pointer-events: none; ';
+    const words = variant === 'label' || variant === 'signs' || variant === 'handle';
+    const big = variant === 'signs';
+    const text = 'font: 700 ' + (big ? 26 : 14) + 'px/1 \'Big Shoulders Display\', sans-serif; letter-spacing: ' + (big ? 0 : 0.06) + 'em';
+    // The start, shown once: for five seconds the strip fills and empties
+    // twice by itself (the camera does not zoom), with the words down it.
+    const since = (t - startAt) / 1000;
+    const playing = variant === 'start' && !touched && since < 5;
+    const ghost = playing ? Math.max(0, Math.sin((since / 2.5) * Math.PI * 2 - Math.PI / 2) * 0.5 + 0.5) * 0.45 : 0;
+    const fade = playing ? Math.min(1, since / 0.3, (5 - since) / 0.6) : 0;
+    return {
+      pictureStyle: 'position: absolute; inset: 0; transform-origin: 50% 50%; transform: scale(' + (1 + level * 2).toFixed(3) + ')',
+      fillStyle: variant === 'handle' ? 'display: none' : 'position: absolute; left: 0; right: 0; bottom: 0; background: ' + INK + '; height: ' + (level * 100).toFixed(1) + '%',
+      faceA: words ? face + 'color: ' + (variant === 'handle' ? SOFT : INK) : 'display: none',
+      faceB: words && variant !== 'handle' ? face + 'color: ' + ON + '; clip-path: inset(' + ((1 - level) * 100).toFixed(1) + '% 0 0 0)' : 'display: none',
+      topStyle: text,
+      bottomStyle: text,
+      topText: variant === 'label' ? figure : variant === 'signs' ? '+' : variant === 'handle' ? 'ZOOM' : '',
+      bottomText: variant === 'label' ? 'ZOOM' : variant === 'signs' ? '−' : '',
+      handleStyle: variant === 'handle' ? 'position: absolute; left: 0; right: 0; height: 30px; bottom: calc(' + (level * 100).toFixed(1) + '% - ' + (level * 30).toFixed(1) + 'px); display: flex; align-items: center; justify-content: center; background: ' + INK + '; color: ' + ON + '; font: 700 15px/1 \'Big Shoulders Display\', sans-serif; pointer-events: none' : 'display: none',
+      handleText: figure,
+      ghostStyle: playing ? 'position: absolute; left: 0; right: 0; bottom: 0; height: ' + (ghost * 100).toFixed(1) + '%; background: ' + INK + '; opacity: ' + (0.55 * fade).toFixed(2) + '; pointer-events: none' : 'display: none',
+      hintStyle: playing ? 'position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; writing-mode: vertical-rl; font: 700 15px/1 \'Big Shoulders Display\', sans-serif; letter-spacing: 0.12em; color: ' + INK + '; opacity: ' + fade.toFixed(2) + '; pointer-events: none' : 'display: none',
+      footStyle: variant === 'start' ? 'display: flex; justify-content: center; height: 34px; flex-shrink: 0' : 'height: 34px; flex-shrink: 0',
+      replay: () => this.setState({ startAt: performance.now(), t: performance.now(), touched: false, level: 0 }),
+      down: (e) => {
+        if (e.currentTarget.setPointerCapture) e.currentTarget.setPointerCapture(e.pointerId);
+        this.press = true;
+        set(e);
+      },
+      move: (e) => {
+        if (this.press) set(e);
+      },
+      up: () => {
+        this.press = false;
+      },
+    };
+  }
+}
+</script>
+</body>
+</html>

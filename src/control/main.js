@@ -65,6 +65,12 @@ const ui = {
   onStatus(fn) {
     this.statusListeners.add(fn);
   },
+  // The tempo now, as far as this page knows it: a followed clock's, a
+  // stopped clock's held one, or the show's own.
+  bpmNow() {
+    const clock = this.status?.clock;
+    return (clock?.alive && clock.bpm) || clock?.held || store.state.tempo.bpm;
+  },
   onView(fn) {
     this.viewListeners.add(fn);
   },

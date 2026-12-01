@@ -1,14 +1,33 @@
 // Preset file handling, the default fade, and where the live show is backed
 // up, on the setup screen.
 
-import { exportPresets, missingFactory, parsePresetFile, resetPresets, savePresets } from '../shared/presets.js';
+import { FADE_LENGTHS, MAX_FADE, exportPresets, missingFactory, parsePresetFile, resetPresets, savePresets } from '../shared/presets.js';
 import { el } from '../shared/util.js';
-import { bar } from './controls.js';
+import { syncName } from '../shared/sources.js';
+import { syncBar, syncFits, syncNote } from './controls.js';
 
 export function mountLibraryPanel(root, ui) {
   const { store, presets } = ui;
   const note = el('div', { class: 'dim small keep-1', id: 'library-note' });
-  const fade = bar({ label: 'Default fade', min: 0, max: 10, step: 0.1, value: store.state.globals.fadeTime, reset: 2, unit: ' s', onInput: (v) => store.merge('globals', { fadeTime: v }) });
+  // (It can be locked to the tempo, like a preset's own: mock-up B1.)
+  const fade = syncBar({
+    label: 'Default fade',
+    free: { label: 'Default fade', min: 0, max: 10, step: 0.1, value: store.state.globals.fadeTime, reset: 2, unit: ' s', onInput: (v) => store.merge('globals', { fadeTime: v }) },
+    lengths: FADE_LENGTHS,
+    nameOf: syncName,
+    fill: 'length',
+    sync: store.state.globals.fadeBeats || 0,
+    fits: (beats) => syncFits(beats, ui.bpmNow(), 0, MAX_FADE),
+    noteOf: (beats) => syncNote(beats, ui.bpmNow(), 0, MAX_FADE, syncName),
+    onSync: (beats) => store.merge('globals', { fadeBeats: beats }),
+  });
+  let tempoShown = 0;
+  ui.onStatus?.(() => {
+    const bpm = ui.bpmNow();
+    if (bpm === tempoShown) return;
+    tempoShown = bpm;
+    fade.refresh();
+  });
 
   const picker = el('input', {
     type: 'file',
@@ -65,7 +84,7 @@ export function mountLibraryPanel(root, ui) {
   backup.onChange(syncBackup);
 
   const sync = () => {
-    fade.set(store.state.globals.fadeTime);
+    fade.set({ value: store.state.globals.fadeTime, sync: store.state.globals.fadeBeats || 0 });
   };
   store.subscribe((op) => {
     if (op.op === 'replace' || (op.op === 'merge' && op.key === 'globals')) sync();

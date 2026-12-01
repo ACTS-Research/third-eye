@@ -177,9 +177,9 @@ try {
   await state(() => window.thirdEye.store.merge('globals', { recFormat: 'webm' }));
   check('and follows a change made elsewhere', await settle(async () => (await control.locator('#rec-format .menu-text').textContent()).startsWith('WebM'), 'follows'));
   await control.setViewportSize({ width: 1440, height: 900 });
-  await control.locator('#library-panel .bar-value').fill('3.5');
+  await control.locator('#library-panel .bar-field:not(.sync-steps) .bar-value').fill('3.5');
   await control.keyboard.press('Enter');
-  check('Default fade is a bar with a number', await settle(() => state(() => window.thirdEye.store.state.globals.fadeTime === 3.5), 'fade') && (await control.locator('#library-panel .bar-value').inputValue()) === '3.5 s');
+  check('Default fade is a bar with a number', await settle(() => state(() => window.thirdEye.store.state.globals.fadeTime === 3.5), 'fade') && (await control.locator('#library-panel .bar-field:not(.sync-steps) .bar-value').inputValue()) === '3.5 s');
   await control.locator('#actions-panel .binding .menu').first().click();
   check('a trigger\'s source is chosen from the grouped list', (await control.locator('.menu-list .menu-group').count()) > 3 && (await control.locator('.menu-list .menu-item.on').count()) === 1);
   await control.keyboard.press('Escape');

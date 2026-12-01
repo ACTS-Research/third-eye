@@ -1,0 +1,45 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-11-30T03:10:00Z"
+  },
+  "title": "Third Eye: tempo sync on fades, Blink and Time",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 640,
+      "h": 600,
+      "title": "T1 A fade's field with the metronome: synced, it is a menu of lengths",
+      "is_interactive": true
+    },
+    "Typed.dc.html": {
+      "x": 720,
+      "y": 0,
+      "w": 640,
+      "h": 600,
+      "title": "T2 A fade's field with the metronome: synced, the number stays typed, in beats",
+      "is_interactive": true
+    },
+    "Bars.dc.html": {
+      "x": 1440,
+      "y": 0,
+      "w": 640,
+      "h": 600,
+      "title": "B1 On a bar: Blink's attack and release, and the Time effect's reach",
+      "is_interactive": true
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "Typed.dc.html",
+    "Bars.dc.html"
+  ],
+  "notes": {},
+  "designSystems": []
+}

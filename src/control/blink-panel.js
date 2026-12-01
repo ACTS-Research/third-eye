@@ -8,8 +8,10 @@
 
 import { EFFECT_BY_ID, paramUnit } from '../effects/index.js';
 import { runAction } from '../shared/actions.js';
+import { syncName } from '../shared/sources.js';
+import { BLINK_LENGTHS } from '../shared/state.js';
 import { el } from '../shared/util.js';
-import { bar, digitsFor, toggle } from './controls.js';
+import { bar, digitsFor, syncBar, syncFits, syncNote, toggle } from './controls.js';
 
 // Blink fires as a button goes down and is told when it comes up, so a
 // blink set to hold lasts as long as the press. (A press from the keyboard
@@ -138,8 +140,29 @@ export function mountBlink(pane, band, ui) {
   const tryIt = el('button', { id: 'blink-try', text: 'Try it · B', title: 'Fires Blink, as the B key and the Blink button do' });
   pressBlink(store, tryIt);
   const row = (key, label, field, tip) => el('div', { class: 'param', 'data-key': key, title: tip }, [el('label', { text: label }), field]);
-  const attack = bar({ label: 'Attack', min: 0, max: 5, step: 0.01, value: 0, reset: 0, unit: ' s', scale: { toUnit: (v) => Math.sqrt(v / 5), fromUnit: (u) => u * u * 5 }, onInput: (v) => set({ attack: v }) });
-  const release = bar({ label: 'Release', min: 0, max: 10, step: 0.01, value: 0.33, reset: 0.33, unit: ' s', scale: { toUnit: (v) => Math.sqrt(v / 10), fromUnit: (u) => u * u * 10 }, onInput: (v) => set({ release: v }) });
+  // Attack and release can be locked to the tempo (mock-up B1,
+  // design/sync2/): a length in beats, kept beside the seconds.
+  const timed = (label, key, max, value, start) => syncBar({
+    label,
+    free: { label, min: 0, max, step: 0.01, value, reset: value, unit: ' s', scale: { toUnit: (v) => Math.sqrt(v / max), fromUnit: (u) => u * u * max }, onInput: (v) => set({ [key]: v }) },
+    lengths: BLINK_LENGTHS,
+    nameOf: syncName,
+    fill: 'length',
+    start,
+    fits: (beats) => syncFits(beats, ui.bpmNow(), 0, max),
+    noteOf: (beats) => syncNote(beats, ui.bpmNow(), 0, max, syncName),
+    onSync: (beats) => set({ [`${key}Beats`]: beats }),
+  });
+  const attack = timed('Attack', 'attack', 5, 0, 0.5);
+  const release = timed('Release', 'release', 10, 0.33, 2);
+  let tempoShown = 0;
+  ui.onStatus?.(() => {
+    const bpm = ui.bpmNow();
+    if (bpm === tempoShown) return;
+    tempoShown = bpm;
+    attack.refresh();
+    release.refresh();
+  });
   const scatter = bar({ label: 'Scatter', min: 0, max: 1, step: 0.01, value: 0, reset: 0, onInput: (v) => set({ scatter: v }) });
   const hold = toggle({ text: 'Off', onText: 'On', label: 'Hold', onChange: (on) => set({ hold: on }) });
   const list = el('div', { class: 'blink-jumps' });
@@ -156,8 +179,8 @@ export function mountBlink(pane, band, ui) {
 
   function build() {
     const g = blink();
-    attack.set(g.attack);
-    release.set(g.release);
+    attack.set({ value: g.attack, sync: g.attackBeats ?? 0 });
+    release.set({ value: g.release, sync: g.releaseBeats ?? 0 });
     scatter.set(g.scatter);
     hold.set(g.hold);
     capture.textContent = g.jumps.length ? 'Recapture' : 'Capture a blink';

@@ -1,0 +1,54 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-12-01T01:00:00Z"
+  },
+  "title": "Third Eye: the phone's zoom strip",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 390,
+      "h": 810,
+      "title": "Z1 Always there: the word ZOOM at the bottom, the figure at the top",
+      "is_interactive": true
+    },
+    "Signs.dc.html": {
+      "x": 470,
+      "y": 0,
+      "w": 390,
+      "h": 810,
+      "title": "Z2 Always there: plus at the top, minus at the bottom",
+      "is_interactive": true
+    },
+    "Handle.dc.html": {
+      "x": 940,
+      "y": 0,
+      "w": 390,
+      "h": 810,
+      "title": "Z3 Always there: a handle that carries the figure",
+      "is_interactive": true
+    },
+    "Start.dc.html": {
+      "x": 1410,
+      "y": 0,
+      "w": 390,
+      "h": 810,
+      "title": "Z4 At the start only: the strip shows itself moving, and says DRAG TO ZOOM",
+      "is_interactive": true
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "Signs.dc.html",
+    "Handle.dc.html",
+    "Start.dc.html"
+  ],
+  "notes": {},
+  "designSystems": []
+}

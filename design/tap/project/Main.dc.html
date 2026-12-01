@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Tap tile on the beat, five ways</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@500;700;800&amp;family=JetBrains+Mono:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#02060a}
+button{font-family:'JetBrains Mono',monospace;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 1200px; height: 300px; position: relative; overflow: hidden; background: #02060a; color: #7ce3ff; font-family: 'JetBrains Mono', monospace; font-size: 13px; box-sizing: border-box; padding: 20px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px">
+  <sc-for list="{{ways}}" as="w" hint-placeholder-count="5">
+    <div style="border: 1px solid #2c515d; padding: 14px; display: flex; flex-direction: column; gap: 12px">
+      <span style="font-size: 12px; letter-spacing: 0.08em">{{w.name}}</span>
+      <div style="border: 2px solid #7ce3ff; padding: 8px 10px; height: 56px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between"><span>B</span><b style="font: 700 24px/1 'Big Shoulders Display', sans-serif">BLINK</b></div>
+      <div style="display: grid; grid-template-columns: minmax(0, 1fr) 54px auto; gap: 6px; align-items: center">
+        <button onClick="{{w.tap}}" aria-label="Tap tempo" style="{{w.tile}}">
+          <span style="{{w.key}}">T</span>
+          <b style="{{w.word}}">TAP</b>
+          <span aria-hidden="true" style="{{w.lampBox}}">
+            <sc-for list="{{w.lamps}}" as="l" hint-placeholder-count="0">
+              <span style="{{l.style}}"></span>
+            </sc-for>
+          </span>
+        </button>
+        <span style="border: 1px solid #2c515d; padding: 6px 4px; text-align: right">120</span>
+        <span>BPM</span>
+      </div>
+      <span style="font-size: 12px; line-height: 1.45; color: #64b7ce">{{w.says}}</span>
+    </div>
+  </sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":300}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { t: 0, zero: 0 };
+  }
+  componentDidMount() {
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const tick = () => {
+      this.setState({ t: performance.now() });
+      this.raf = requestAnimationFrame(tick);
+    };
+    this.raf = requestAnimationFrame(tick);
+  }
+  componentWillUnmount() {
+    cancelAnimationFrame(this.raf);
+  }
+  renderVals() {
+    const INK = '#7ce3ff';
+    const ON = '#00141c';
+    const LINE = '#2c515d';
+    const SOFT = '#4a8fa3';
+    const { t, zero } = this.state;
+    const beats = ((t - zero) / 1000) * 2; // 120 BPM; a tap puts the beat on one
+    const phase = beats - Math.floor(beats);
+    const beat = ((Math.floor(beats) % 4) + 4) % 4;
+    const on = phase < 0.21; // as long as the tile is lit in the app
+    const tap = () => this.setState({ zero: performance.now(), t: performance.now() });
+    const tile = (extra) => 'position: relative; display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; ' + extra;
+    const word = (colour) => 'font: 700 24px/1 \'Big Shoulders Display\', sans-serif; color: ' + colour;
+    const none = 'display: none';
+    return {
+      ways: [
+        {
+          name: 'P0 · THE WHOLE TILE (NOW)',
+          tile: tile('border: 2px solid ' + INK + '; background: ' + (on ? INK : 'transparent') + '; color: ' + (on ? ON : INK)),
+          key: '',
+          word: word(on ? ON : INK),
+          lampBox: none,
+          lamps: [],
+          says: 'The tile fills on every beat.',
+        },
+        {
+          name: 'P1 · THE WORD',
+          tile: tile('border: 2px solid ' + INK + '; background: transparent; color: ' + INK),
+          key: '',
+          word: word(on ? INK : SOFT),
+          lampBox: none,
+          lamps: [],
+          says: 'The frame is still. TAP is bright on the beat and dimmer between.',
+        },
+        {
+          name: 'P2 · THE FRAME',
+          tile: tile('border: 2px solid ' + (on ? INK : LINE) + '; background: transparent; color: ' + INK),
+          key: '',
+          word: word(INK),
+          lampBox: none,
+          lamps: [],
+          says: 'The words are still. The frame is bright on the beat and faint between.',
+        },
+        {
+          name: 'P3 · A LAMP',
+          tile: tile('border: 2px solid ' + INK + '; background: transparent; color: ' + INK),
+          key: '',
+          word: word(INK),
+          lampBox: 'position: absolute; top: 5px; right: 5px; display: flex',
+          lamps: [{ style: 'width: 7px; height: 7px; box-sizing: border-box; border: 1px solid ' + (on ? INK : LINE) + '; background: ' + (on ? INK : 'transparent') }],
+          says: 'The tile is a plain button. A small lamp in its corner blinks.',
+        },
+        {
+          name: 'P4 · FOUR LAMPS',
+          tile: tile('border: 2px solid ' + INK + '; background: transparent; color: ' + INK + '; padding-bottom: 13px'),
+          key: '',
+          word: word(INK),
+          lampBox: 'position: absolute; left: 10px; right: 10px; bottom: 5px; display: flex; gap: 3px',
+          lamps: [0, 1, 2, 3].map((k) => ({ style: 'height: 4px; flex: ' + (k === 0 ? 1.6 : 1) + ' 1 0; box-sizing: border-box; border: 1px solid ' + (k === beat ? INK : LINE) + '; background: ' + (k === beat && phase < 0.5 ? INK : 'transparent') })),
+          says: 'The tile is a plain button. Four lamps count the bar, the first one wider; a tap puts it on one.',
+        },
+      ].map((w) => Object.assign(w, { tap })),
+    };
+  }
+}
+</script>
+</body>
+</html>

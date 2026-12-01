@@ -5,7 +5,7 @@
 import { KNOB_ACTIONS, TOGGLE_ACTIONS, runAction, setFade, setMixB } from '../shared/actions.js';
 import { paramRange, paramUnit, paramValue } from '../effects/index.js';
 import { macroValue, resolveMacros } from '../shared/macros.js';
-import { SOURCES, describeSource, lfoValue } from '../shared/sources.js';
+import { SOURCES, describeSource, lfoValue, syncSeconds } from '../shared/sources.js';
 import { clamp } from '../shared/util.js';
 
 const MIX_RANGE = { min: 0, max: 1 };
@@ -71,7 +71,10 @@ export class Modulation {
   }
 
   // `beats` is the tempo position; LFOs with a sync length lock to it.
-  frame(dt, beats = 0) {
+  // `bpm`: the tempo now (a followed clock's, a held one, or the show's),
+  // for sliders locked to it.
+  frame(dt, beats = 0, bpm = 120) {
+    this.bpm = bpm;
     const state = this.store.state;
     if (this.dirty) this.rebuild();
 
@@ -185,6 +188,15 @@ export class Modulation {
     const specs = inst.def.params;
     for (const key in specs) v[key] = params[key];
     v.mix = item.mix;
+    // A slider locked to the tempo is as long as its beats come to now.
+    if (item.sync) {
+      for (const key in item.sync) {
+        const spec = specs[key];
+        if (!spec?.sync) continue;
+        const { min, max } = paramRange(spec);
+        v[key] = syncSeconds(item.sync[key], this.bpm, min, max);
+      }
+    }
 
     const list = this.byEffect.get(item.uid);
     if (!list) return;

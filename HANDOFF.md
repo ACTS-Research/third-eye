@@ -313,9 +313,71 @@ S1, "change the LFOs tab to match", D1 for LFOs and D2 for the rest, R1, I1.
   reaching them in the sandbox.
 - **Not seen on the owner's Mac.**
 
-**Tempo sync: the stages** (the owner chose to start with 1; nothing else
-is decided). 1, built: above. 2: the same switch on durations (preset and
-step fades, the Time effect's reach and delay, Blink's rise and fall). 3:
+**Tempo sync, stage 2: lengths of time (built 1 December).** Mock-ups
+https://claude.ai/artifact/Jdx3HUvxvWJHJgqnjRzUeE (`design/sync2/`); the
+owner chose T1 and B1.
+
+- **Where:** a preset's fade (`#preset-fade`, edit head) and a step's
+  (`#step-fade`, its Note pop-up): `syncField` in `controls.js`, the
+  number field with the metronome alone, giving way to a `menu()` of
+  `FADE_LENGTHS`. The default fade (Setup), Blink's attack and release,
+  and a parameter whose spec has `sync: [beats…]` (only Time's `reach`
+  so far): `syncBar` with `fill: 'length'`, `fits` and `noteOf`.
+- **The state**, each beside the seconds, which are kept: `preset.fadeBeats`
+  and `step.fadeBeats` (null: not locked), `globals.fadeBeats` and
+  `blink.attackBeats` / `releaseBeats` (0: not locked), and on a chain
+  item `sync: { reach: beats }`. All are cleaned on load; show files and
+  the library file carry `fadeBeats`.
+- **The engine has the tempo, so it does the sum** (`syncSeconds` in
+  `sources.js`: beats at `tempo.bpm`, held within the control's range):
+  the `scene` op carries `fadeBeats` beside `fade` (`fadeFor` in
+  `presets.js`: the step's, else the preset's, else the default) and
+  `engine.js` turns it into seconds as the fade starts; `blink.js` does
+  the same each frame of a blink; `modulation.js` (`resolveInto`) gives a
+  locked slider its seconds every frame, before modulation is added.
+- **`/control` shows what it comes to** from `ui.bpmNow()` (a followed
+  clock's tempo, a held one, the show's): the line under a bar
+  (`syncNote`) and the hatching (`syncFits`), refreshed when the tempo
+  changes.
+- **A menu inside the step's pop-up**: `menu()` now puts its list in an
+  open `<dialog>` when its button is in one (the page behind a modal
+  cannot be clicked).
+- **In a parameter's row** the metronome is alone (`tight`) and the line
+  is on a row of its own under the bar and buttons (`noteOutside`): the
+  field column is only about 170 px there.
+- **Tests:** `sync-times.mjs` (43).
+- **Not done:** the fade on a preset tile's own menu or anywhere but the
+  three fields; a parameter other than Time's reach (any spec can take
+  `sync`); a locked fade starting on the beat (stage 4).
+- **Not seen on the owner's Mac.**
+
+**The Tap tile (1 December).** The owner: "line up the T with the TAP
+letters" (done: `.tap` centres its two pieces; they were on one baseline,
+which put the small T low), and "is it too loud?": a newcomer took the
+filling tile for an error, or for something they had to tap. Mock-ups
+https://claude.ai/artifact/172qEr8JybBiqPKZ1DFHJg (`design/tap/`): P0 as
+built, P1 the word, P2 the frame, P3 a lamp, P4 four lamps counting the
+bar. Then `Lamps`, P4 six ways (L1 to L6). **The owner, 1 December:
+"Save L1 as an option, but leave the interface as is for now."** So the
+tile still fills on the beat, as built. L1, should they come back to it:
+four bars along the bottom of the tile, inside it, no outlines, each faint
+(the line colour) and bright on its beat for the first half of it, the
+first bar wider (beat one); a tap puts it on one. Nothing built.
+
+**The phone's zoom strip (1 December).** The owner: the strip down the
+right of the phone's screen "is not obvious"; it is a bare bar, empty at
+1×, with no word on it (`#zoom`, a `fader` made `bare` and `vertical` in
+`camera-controls.js`). They asked for mock-ups of how to teach it at the
+start ("like ZOOM at the bottom, what else? If subtle, it can be
+persistent, otherwise we'll do it on startup only").
+https://claude.ai/artifact/XAkuzVkxaGC7AJ29YSEtYK (`design/zoom/`): Z1 the
+word ZOOM at the bottom and the figure at the top, Z2 plus and minus, Z3 a
+handle carrying the figure, all three always there; Z4 at the start only,
+the strip filling and emptying by itself with DRAG TO ZOOM down it.
+**Not chosen yet: nothing built.**
+
+**Tempo sync: the stages** (the owner went on to 2 after 1; 3 and 4 are
+not decided). 1 and 2, built: above. 3:
 the effects that move by themselves (Kaleidoscope spin, Thermal colour
 cycle, Displacement and Noise speed): their motion has to come from the
 beat in the shader, not from seconds. 4, new behaviours and their own

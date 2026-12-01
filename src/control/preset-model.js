@@ -240,7 +240,7 @@ export function createPresetModel(ui) {
     },
     addStep(presetIndex) {
       if (!list[presetIndex]) return;
-      steps.push({ preset: list[presetIndex].id, note: '', fade: null });
+      steps.push({ preset: list[presetIndex].id, note: '', fade: null, fadeBeats: null });
       commitSteps();
     },
     updateStep(index, patch) {

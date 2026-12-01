@@ -1,0 +1,36 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-12-01T00:10:00Z"
+  },
+  "title": "Third Eye: the Tap tile on the beat",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1200,
+      "h": 300,
+      "title": "P0 to P4 What blinks on the beat: the whole tile (now), the word, the frame, a lamp, four lamps",
+      "is_interactive": true
+    },
+    "Lamps.dc.html": {
+      "x": 0,
+      "y": 420,
+      "w": 1440,
+      "h": 300,
+      "title": "L1 to L6 Four lamps, six ways: no outlines, small squares, dots, in the corner, the bottom edge, under the tile",
+      "is_interactive": true
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "Lamps.dc.html"
+  ],
+  "notes": {},
+  "designSystems": []
+}

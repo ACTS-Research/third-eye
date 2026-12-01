@@ -138,6 +138,10 @@ export const LFO_SYNC = { 'Free (rate in Hz)': 0, '16 bars': 64, '8 bars': 32, '
 export const SYNC_LENGTHS = Object.values(LFO_SYNC).filter((beats) => beats > 0).sort((a, b) => b - a);
 export const syncName = (beats) => Object.keys(LFO_SYNC).find((name) => LFO_SYNC[name] === beats) ?? `${beats} beats`;
 
+// The seconds a length in beats comes to at `bpm`, held within what the
+// control it is for can do (a fade, Blink's attack, the Time effect's reach).
+export const syncSeconds = (beats, bpm, min, max) => Math.min(max, Math.max(min, (beats * 60) / (bpm > 0 ? bpm : 120)));
+
 // What an LFO puts out, -1..1, at `phase` (0..1) of its cycle. `state` holds
 // what Random steps and Drift go by: { from, hold }, the level of the cycle
 // before and of this one. Used by the engine, and by the edit screen to

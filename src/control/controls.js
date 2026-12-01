@@ -307,7 +307,9 @@ export function menu({ options, value, onChange, onOpen, label = '', id, text = 
       list.append(item);
     }
     if (!items.length) list.append(el('div', { class: 'menu-group', text: 'Nothing to choose' }));
-    document.body.append(list);
+    // (Inside a pop-up that is open as a modal, the page behind it cannot
+    // be clicked: the list goes in the pop-up.)
+    (button.closest('dialog[open]') ?? document.body).append(list);
     // Pinned choices stay in view, one under the other, as the rest scrolls.
     let top = 0;
     for (const item of list.querySelectorAll('.menu-item.pinned')) {
@@ -446,40 +448,78 @@ export function choice({ options, value, onChange, label = '', cls = '' }) {
 // The inside of an <svg viewBox="0 0 24 24">.
 export const SYNC_ICON = '<path d="M8.5 20.5L10.6 3.5h2.8l2.1 17ZM6.5 20.5h11M12 15.5L18.5 6.5"/>';
 
-// A rate that can be locked to the tempo (mock-ups S1 and R1, design/sync/):
-// a Sync switch, then one bar. Sync off, the bar is the rate in its own
-// units (`free`: what bar() takes). Sync on, the same place is a row of
-// `lengths` (beats to a cycle, in the order they are laid out) with the
-// chosen one lit: a choice, not a quantity, so it is not filled up to it.
+const syncSvg = `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round">${SYNC_ICON}</svg>`;
+
+// A rate or a length of time that can be locked to the tempo (mock-ups S1
+// and R1, design/sync/, and B1, design/sync2/): a Sync switch, then one
+// bar. Sync off, the bar is the value in its own units (`free`: what bar()
+// takes). Sync on, the same place is a row of `lengths` (beats, in the
+// order they are laid out).
+//   fill 'one'     a rate: the chosen length alone is lit. A choice, not a
+//                  quantity, with the fastest at the right as in Hz.
+//   fill 'length'  a length of time: lit up to the chosen one, the longest
+//                  at the right, as the bar in seconds fills.
+// `fits(beats)`: false for a length the control cannot reach at the tempo
+// now; its block is hatched. `noteOf(beats)`: a line said under the bar
+// while locked (what the length comes to, or that it is held at a limit).
+// Both go by the tempo, so `refresh()` is called when that changes.
 // `sync` is the length in use, 0 for off. onSync(beats | 0) hears the
-// switch and the row; the rate is heard through free.onInput.
-// Returns { node, set({ sync, value }) }.
-export function syncBar({ label = '', free, lengths, nameOf, sync = 0, onSync }) {
+// switch and the row; the value is heard through free.onInput.
+// `tight`: the metronome alone, without the word, where the row is short.
+// `noteOutside`: the line is not put under the bar; it is returned as
+// `note` for the row to place (a row with buttons beside the bar).
+// Returns { node, rate, note, set({ sync, value }), refresh() }.
+export function syncBar({ label = '', free, lengths, nameOf, sync = 0, onSync, fill = 'one', fits = null, noteOf = null, start = null, tight = false, noteOutside = false }) {
   let current = sync;
   // The length to come back to when Sync is switched on again.
-  let last = sync > 0 ? sync : lengths.includes(4) ? 4 : lengths[0];
+  let last = sync > 0 ? sync : (start ?? (lengths.includes(4) ? 4 : lengths[0]));
   const rate = bar({ ...free, label: free.label ?? label });
-  const button = el('button', { type: 'button', class: 'switch sync-switch', title: 'Sync: lock to the tempo', 'aria-label': `${label}: sync to the tempo` });
-  button.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round">${SYNC_ICON}</svg><span>Sync</span>`;
-  const steps = el('input', { type: 'range', class: 'bar steps', min: '0', max: String(lengths.length - 1), step: '1', 'aria-label': `${label}: length of one cycle, locked to the tempo` });
+  const button = el('button', { type: 'button', class: `switch sync-switch${tight ? ' tight' : ''}`, title: 'Sync: lock to the tempo', 'aria-label': `${label}: sync to the tempo` });
+  button.innerHTML = tight ? syncSvg : `${syncSvg}<span>Sync</span>`;
+  const steps = el('input', { type: 'range', class: 'bar steps', min: '0', max: String(lengths.length - 1), step: '1', 'aria-label': `${label}: a length in beats and bars, locked to the tempo` });
   const said = el('input', { type: 'text', class: 'bar-value', readOnly: true, tabIndex: -1, 'aria-hidden': 'true' });
   const stepField = el('span', { class: 'bar-field sync-steps' }, [steps, said]);
+  const note = noteOf ? el('span', { class: 'sync-note dim small', role: 'status' }) : null;
 
+  // One layer of the bar's background, from a% to b% of its width.
+  const span = (image, a, b) => {
+    const size = Math.max(0.5, b - a);
+    return `${image} ${size >= 100 ? 0 : (a / (100 - size)) * 100}% 0 / ${size}% 100% no-repeat`;
+  };
   function show() {
     const on = current > 0;
     button.setAttribute('aria-pressed', String(on));
     rate.node.hidden = on;
     stepField.hidden = !on;
+    if (note) {
+      note.hidden = !on;
+      note.textContent = on ? noteOf(current) : '';
+    }
     if (!on) return;
     const n = lengths.length;
     const i = Math.max(0, lengths.indexOf(current));
     steps.value = String(i);
     steps.setAttribute('aria-valuetext', nameOf(current));
     said.value = nameOf(current);
-    const a = (i / n) * 100;
+    const a = fill === 'length' ? 0 : (i / n) * 100;
     const b = ((i + 1) / n) * 100;
-    // The lit block, over the lines between the blocks.
-    steps.style.background = `linear-gradient(90deg, transparent ${a}%, var(--ink) ${a}%, var(--ink) ${b}%, transparent ${b}%), repeating-linear-gradient(90deg, transparent 0, transparent calc(${100 / n}% - 1px), var(--line) calc(${100 / n}% - 1px), var(--line) ${100 / n}%), var(--bg)`;
+    const layers = [];
+    // The lines between the blocks: dark across the lit part, faint elsewhere.
+    for (let k = 1; k < n; k++) {
+      const x = (k / n) * 100;
+      const lit = x > a && x < b;
+      layers.push(`linear-gradient(90deg, transparent calc(${x}% - 1px), var(${lit ? '--bg' : '--line'}) calc(${x}% - 1px), var(${lit ? '--bg' : '--line'}) ${x}%, transparent ${x}%)`);
+    }
+    // A length out of reach at this tempo: hatched (on the lit part too).
+    if (fits) {
+      lengths.forEach((beats, k) => {
+        if (fits(beats)) return;
+        const dark = (k / n) * 100 >= a - 0.01 && ((k + 1) / n) * 100 <= b + 0.01;
+        layers.push(span(`repeating-linear-gradient(135deg, var(${dark ? '--bg' : '--line'}) 0 2px, transparent 2px 6px)`, (k / n) * 100, ((k + 1) / n) * 100));
+      });
+    }
+    layers.push(`linear-gradient(90deg, transparent ${a}%, var(--ink) ${a}%, var(--ink) ${b}%, transparent ${b}%)`, 'var(--bg)');
+    steps.style.background = layers.join(', ');
   }
   function choose(beats) {
     if (beats === current) return;
@@ -510,8 +550,10 @@ export function syncBar({ label = '', free, lengths, nameOf, sync = 0, onSync })
   steps.addEventListener('input', () => choose(lengths[Number(steps.value)]));
   show();
   return {
-    node: el('span', { class: 'sync-bar' }, [button, rate.node, stepField]),
+    node: el('span', { class: `sync-bar${note && !noteOutside ? ' noted' : ''}` }, [button, rate.node, stepField, noteOutside ? null : note]),
     rate,
+    note,
+    refresh: show,
     set({ sync: s, value }) {
       if (value !== undefined) rate.set(value);
       if (s !== undefined && s !== current) {
@@ -519,6 +561,76 @@ export function syncBar({ label = '', free, lengths, nameOf, sync = 0, onSync })
         if (s > 0) last = s;
         show();
       }
+    },
+  };
+}
+
+// What a length comes to at `bpm`, for the line under a synced bar: its
+// seconds, or that it is out of the control's reach and held at the limit.
+export const syncFits = (beats, bpm, min, max) => (beats * 60) / bpm >= min - 0.001 && (beats * 60) / bpm <= max + 0.001;
+export function syncNote(beats, bpm, min, max, nameOf) {
+  const seconds = (beats * 60) / bpm;
+  const at = Math.round(bpm * 10) / 10;
+  if (syncFits(beats, bpm, min, max)) return `= ${seconds.toFixed(2)} s at ${at}`;
+  const limit = seconds > max ? max : min;
+  return `${nameOf(beats)} is ${seconds.toFixed(1)} s at ${at}: held at ${limit.toFixed(1)} s, the ${seconds > max ? 'most' : 'least'} this can do.`;
+}
+
+// A length of time typed into a small field, that can be locked to the
+// tempo (mock-up T1, design/sync2/): the field in seconds and, beside it,
+// the metronome alone. Locked, the field gives way to a menu of `lengths`
+// (beats). `blank`: the field may be left empty (a step's fade: "the
+// preset's own"), and `hint()` is what an empty one shows.
+// onChange({ seconds }) hears the field (null for empty); onChange({ beats })
+// the switch and the menu (null for off).
+// Returns { node, set({ seconds, beats }), refresh() }.
+export function syncField({ id, label = '', lengths, nameOf, max = 30, blank = false, hint = null, start = 4, onChange }) {
+  let beats = null;
+  let last = start;
+  const field = el('input', { type: 'number', id: id ?? null, min: '0', max: String(max), step: '0.1', 'aria-label': label ? `${label}, in seconds` : null });
+  const unit = el('span', { class: 'sync-unit', text: 's' });
+  const pick = menu({ label: `${label}: a length in beats and bars`, cls: 'sync-length', options: lengths.map((value) => ({ value, label: nameOf(value) })), value: last, onChange: (v) => {
+    beats = v;
+    last = v;
+    onChange?.({ beats });
+  } });
+  const button = el('button', { type: 'button', class: 'icon sync-switch tight', title: 'Sync: lock to the tempo', 'aria-label': `${label}: sync to the tempo` });
+  button.innerHTML = syncSvg;
+  const read = () => {
+    const v = field.value.trim() === '' ? NaN : Number(field.value);
+    return Number.isFinite(v) ? Math.min(max, Math.max(0, v)) : null;
+  };
+  const tell = () => {
+    const v = read();
+    if (v !== null || blank) onChange?.({ seconds: v });
+  };
+  field.addEventListener(blank ? 'change' : 'input', tell);
+  function show() {
+    const on = beats > 0;
+    button.setAttribute('aria-pressed', String(on));
+    field.hidden = on;
+    unit.hidden = on;
+    pick.node.hidden = !on;
+    if (on) pick.set(beats);
+    if (hint) field.placeholder = hint();
+  }
+  button.addEventListener('click', () => {
+    beats = beats > 0 ? null : last;
+    show();
+    onChange?.({ beats });
+  });
+  show();
+  return {
+    node: el('span', { class: 'sync-field' }, [field, unit, pick.node, button]),
+    field,
+    refresh: show,
+    set({ seconds, beats: b }) {
+      if (seconds !== undefined && document.activeElement !== field) field.value = seconds === null ? '' : String(seconds);
+      if (b !== undefined) {
+        beats = b > 0 ? b : null;
+        if (beats) last = beats;
+      }
+      show();
     },
   };
 }

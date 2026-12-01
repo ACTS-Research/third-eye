@@ -6,9 +6,10 @@
 // design/shows/). A show with no steps shows every preset.
 
 import { runAction } from '../shared/actions.js';
-import { MAX_FADE, MAX_NOTE, applyPreset, applyStep, exportShow, parseShowFile, showFileName } from '../shared/presets.js';
+import { FADE_LENGTHS, MAX_FADE, MAX_NOTE, applyPreset, applyStep, defaultFade, exportShow, fadeFor, fadeText, parseShowFile, showFileName } from '../shared/presets.js';
+import { syncName } from '../shared/sources.js';
 import { el, readJSON, writeJSON } from '../shared/util.js';
-import { menu } from './controls.js';
+import { menu, syncField } from './controls.js';
 
 const VIEW_KEY = 'thirdeye.strip.view';
 
@@ -60,21 +61,28 @@ export function mountStrip(ui, onBuilt) {
     placeholder: 'What happens here',
     oninput: () => presets.updateStep(editing, { note: note.value }),
   });
-  const fade = el('input', {
-    type: 'number',
+  // The step's own fade: seconds typed, blank for the preset's own, or
+  // locked to the tempo (the metronome; mock-up T1, design/sync2/).
+  const fade = syncField({
     id: 'step-fade',
-    min: '0',
-    max: String(MAX_FADE),
-    step: '0.1',
-    onchange: () => {
-      const v = fade.value.trim() === '' ? NaN : Number(fade.value);
-      presets.updateStep(editing, { fade: Number.isFinite(v) ? Math.min(MAX_FADE, Math.max(0, v)) : null });
+    label: 'Fade in',
+    lengths: FADE_LENGTHS,
+    nameOf: syncName,
+    max: MAX_FADE,
+    blank: true,
+    hint: () => {
+      const step = presets.order.steps[editing];
+      return step ? fadeText(fadeFor(presets.list[step.index], defaultFade(store.state))) : '';
+    },
+    onChange: ({ seconds, beats }) => {
+      if (seconds !== undefined) presets.updateStep(editing, { fade: seconds });
+      if (beats !== undefined) presets.updateStep(editing, { fadeBeats: beats });
     },
   });
   const dialog = el('dialog', { id: 'step-dialog', 'aria-labelledby': 'step-title' }, [
     Object.assign(stepTitle, { id: 'step-title' }),
     el('div', { class: 'row' }, [el('label', { for: 'step-note', text: 'Note' }), Object.assign(note, { className: 'grow' })]),
-    el('div', { class: 'row' }, [el('label', { for: 'step-fade', text: 'Fade in' }), fade, el('span', { text: 's' }), el('span', { class: 'dim small', text: "Blank uses the preset's own." })]),
+    el('div', { class: 'row' }, [el('label', { for: 'step-fade', text: 'Fade in' }), fade.node, el('span', { class: 'dim small', text: "Blank uses the preset's own." })]),
     el('div', { class: 'row' }, [
       el('button', {
         text: 'Edit preset',
@@ -107,8 +115,7 @@ export function mountStrip(ui, onBuilt) {
     editing = i;
     stepTitle.textContent = `Step ${i + 1} · ${step.name}`;
     note.value = step.note;
-    fade.value = step.fade === null ? '' : String(step.fade);
-    fade.placeholder = (presets.list[step.index].fade ?? store.state.globals.fadeTime).toFixed(1);
+    fade.set({ seconds: step.fade, beats: step.fadeBeats ?? null });
     dialog.showModal();
     note.focus();
   }
@@ -117,9 +124,9 @@ export function mountStrip(ui, onBuilt) {
   const tool = (cls, text, label, title, onclick) => el('button', { class: cls, text, 'aria-label': label, title, onclick });
 
   function presetTile(p, i) {
-    const seconds = p.fade ?? store.state.globals.fadeTime;
+    const fadeSays = fadeText(fadeFor(p, defaultFade(store.state)));
     const tile = el('div', { class: `tile${i === presets.current ? ' on' : ''}`, 'data-index': String(i) }, [
-      el('button', { class: 'load', 'data-midi': `preset:${i}`, title: `Load with a ${seconds.toFixed(1)} s fade. Drag to reorder.`, onclick: () => applyPreset(store, i) }, [
+      el('button', { class: 'load', 'data-midi': `preset:${i}`, title: `Load with a ${fadeSays} fade. Drag to reorder.`, onclick: () => applyPreset(store, i) }, [
         el('span', { class: 'num', text: String(i + 1) }),
         el('span', { class: 'name', text: p.name }),
       ]),
@@ -139,9 +146,9 @@ export function mountStrip(ui, onBuilt) {
 
   function stepTile(s, i, order) {
     const next = i === order.next;
-    const seconds = s.fade ?? presets.list[s.index].fade ?? store.state.globals.fadeTime;
+    const fadeSays = fadeText(fadeFor(s, presets.list[s.index], defaultFade(store.state)));
     const tile = el('div', { class: `tile step${i === order.live ? ' on' : ''}${next ? ' next' : ''}`, 'data-index': String(i) }, [
-      el('button', { class: 'load', 'data-midi': `step:${i}`, title: `Load with a ${seconds.toFixed(1)} s fade. Drag to reorder.`, onclick: () => applyStep(store, i) }, [
+      el('button', { class: 'load', 'data-midi': `step:${i}`, title: `Load with a ${fadeSays} fade. Drag to reorder.`, onclick: () => applyStep(store, i) }, [
         el('span', { class: 'num', text: String(i + 1) }),
         el('span', { class: 'foot' }, [
           next && el('span', { class: 'tag', text: order.off ? 'Return' : 'Next' }),
@@ -197,7 +204,7 @@ export function mountStrip(ui, onBuilt) {
         const incoming = parseShowFile(await file.text());
         // Presets already here (the same preset, by its identity) are used as
         // they are; where the file's differs, ask once which to keep.
-        const same = (a, b) => JSON.stringify([a.name, a.fade, a.scene]) === JSON.stringify([b.name, b.fade, b.scene]);
+        const same = (a, b) => JSON.stringify([a.name, a.fade, a.fadeBeats ?? null, a.scene]) === JSON.stringify([b.name, b.fade, b.fadeBeats ?? null, b.scene]);
         const differ = incoming.presets.filter((p) => presets.list.some((q) => q.id === p.id && !same(p, q)));
         const fresh = incoming.presets.filter((p) => !presets.list.some((q) => q.id === p.id));
         const take = differ.length > 0 && confirm(`${differ.length === 1 ? 'A preset' : `${differ.length} presets`} in this show (${differ.map((p) => p.name).join(', ')}) ${differ.length === 1 ? 'is' : 'are'} also in your list, changed. OK takes the file's; Cancel keeps yours.`);

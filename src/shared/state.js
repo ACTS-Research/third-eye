@@ -86,8 +86,13 @@ export function defaultScene() {
 // What Blink does in this preset: the sliders it throws and where to
 // (`jumps`: [{ fx, key, to }]), and the shape of the throw. With no jumps
 // Blink tears the picture, as it always did.
+// Blink's attack and release can be locked to the tempo: `attackBeats` and
+// `releaseBeats`, one of these lengths in beats, or 0 for seconds as before
+// (30 November 2026; mock-up B1, design/sync2/).
+export const BLINK_LENGTHS = [0.25, 0.5, 1, 2, 4, 8, 16];
+const blinkBeats = (v) => (BLINK_LENGTHS.includes(Number(v)) ? Number(v) : 0);
 export function defaultBlink() {
-  return { attack: 0, release: 0.33, scatter: 0, hold: false, jumps: [] };
+  return { attack: 0, release: 0.33, attackBeats: 0, releaseBeats: 0, scatter: 0, hold: false, jumps: [] };
 }
 
 export function defaultState() {
@@ -126,6 +131,9 @@ export function defaultState() {
       bypassAll: false,
       renderScale: 1,
       fadeTime: 2,
+      // The default fade locked to the tempo: a length in beats (one of
+      // presets.js FADE_LENGTHS), or 0 for fadeTime's seconds.
+      fadeBeats: 0,
       preview: true,
       recFormat: 'mp4',
       // Save each recording to the Downloads folder as it stops.
@@ -168,6 +176,13 @@ function sanitizeEffect(raw) {
     params[key] = clamp(v, min, max);
   }
   const mix = Number(item.mix);
+  // Sliders locked to the tempo: { key: beats }, for a slider whose spec
+  // offers lengths (`sync`) and one of those lengths. The slider's own
+  // value, in its own units, is kept beside it for when Sync goes off.
+  const sync = {};
+  for (const [key, beats] of Object.entries(item.sync && typeof item.sync === 'object' ? item.sync : {})) {
+    if (def.params[key]?.sync?.includes(Number(beats))) sync[key] = Number(beats);
+  }
   return {
     uid: typeof item.uid === 'string' && item.uid ? item.uid : uid(),
     type: item.type,
@@ -175,6 +190,7 @@ function sanitizeEffect(raw) {
     mix: Number.isFinite(mix) ? clamp(mix, 0, 1) : 1,
     target: FX_TARGETS.includes(item.target) ? item.target : 'all',
     params,
+    ...(Object.keys(sync).length ? { sync } : {}),
   };
 }
 
@@ -229,7 +245,7 @@ export function sanitizeScene(scene) {
 
   // (Saved before 24 November 2026 as `glitch`: Blink's old name.)
   const g = scene?.blink ?? scene?.glitch ?? {};
-  const blink = { attack: num(g.attack, 0, 0, 5), release: num(g.release, 0.33, 0, 10), scatter: num(g.scatter, 0, 0, 1), hold: !!g.hold, jumps: [] };
+  const blink = { attack: num(g.attack, 0, 0, 5), release: num(g.release, 0.33, 0, 10), attackBeats: blinkBeats(g.attackBeats), releaseBeats: blinkBeats(g.releaseBeats), scatter: num(g.scatter, 0, 0, 1), hold: !!g.hold, jumps: [] };
   for (const j of Array.isArray(g.jumps) ? g.jumps : []) {
     const target = j && chain.find((it) => it.uid === j.fx);
     if (!target || blink.jumps.some((x) => x.fx === j.fx && x.key === j.key)) continue;

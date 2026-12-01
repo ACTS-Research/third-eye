@@ -9,7 +9,8 @@ import { AudioInput } from './audio.js';
 import { LocalCamera } from './camera.js';
 import { MidiInput } from './midi.js';
 import { TOGGLE_ACTIONS, describeAction } from '../shared/actions.js';
-import { PRESETS_KEY, SHOWS_KEY, applyPreset, applyStep, loadPresets, orderView } from '../shared/presets.js';
+import { MAX_FADE, PRESETS_KEY, SHOWS_KEY, applyPreset, applyStep, loadPresets, orderView } from '../shared/presets.js';
+import { syncSeconds } from '../shared/sources.js';
 import { paramUnit } from '../effects/index.js';
 import { macroUnit, resolveMacros } from '../shared/macros.js';
 import { randomRoom, roomB } from '../shared/net.js';
@@ -372,7 +373,8 @@ export class Engine {
     const state = this.store.state;
     switch (op.op) {
       case 'scene':
-        this.pipeline.setChain(state.chain, op.fade ?? 0, performance.now());
+        // (A fade locked to the tempo is as long as its beats come to now.)
+        this.pipeline.setChain(state.chain, op.fadeBeats > 0 ? syncSeconds(op.fadeBeats, this.tempo.bpm, 0, MAX_FADE) : (op.fade ?? 0), performance.now());
         this.sendPresets();
         break;
       case 'presetIndex':
@@ -642,8 +644,10 @@ export class Engine {
     this.audio.frame(dt, now, this.store.state.audio);
     const wantMotion = this.wantMotion();
     this.motion.frame(dt, wantMotion);
-    this.mod.frame(dt, this.tempo.frame(now));
-    this.blinkJump.frame(dt, this.store.state.blink);
+    const beats = this.tempo.frame(now);
+    const bpm = this.tempo.bpm;
+    this.mod.frame(dt, beats, bpm);
+    this.blinkJump.frame(dt, this.store.state.blink, bpm);
     const watched = now - this.controlSeenAt < CONTROL_TIMEOUT_MS;
     if (watched && now - this.lastSourcesAt >= SOURCES_INTERVAL_MS) {
       this.lastSourcesAt = now;
