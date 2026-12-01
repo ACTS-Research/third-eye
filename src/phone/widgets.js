@@ -5,9 +5,14 @@ import { el } from '../shared/util.js';
 import { localXY } from './orient.js';
 
 // `bare`: no name or value beside it, just the bar.
-export function fader({ label, min, max, step, value, vertical = false, bare = false, format = (v) => v.toFixed(1), onInput }) {
+// `word`: a bare bar says nothing of what it is, and one that is empty at
+// its lowest looks like a blank box (the zoom strip, which the owner found
+// "not obvious", 1 December 2026; mock-up Z1, design/zoom/). The word is
+// written at the bottom of the bar: in ink on the empty part and, where
+// the fill has reached it, dark on the fill.
+export function fader({ label, min, max, step, value, vertical = false, bare = false, word = '', format = (v) => v.toFixed(1), onInput }) {
   const fill = el('div', { class: 'fill' });
-  const track = el('div', { class: 'track' }, [fill]);
+  const track = el('div', { class: 'track' }, word ? [fill, el('span', { class: 'word', 'aria-hidden': 'true', text: word }), el('span', { class: 'word lit', 'aria-hidden': 'true', text: word })] : [fill]);
   const val = el('span', { class: 'val' });
   const node = el('div', { class: `fader${vertical ? ' v' : ''}`, role: 'slider', title: label, 'aria-label': label, 'aria-valuemin': String(min), 'aria-valuemax': String(max) }, bare ? [track] : [
     track,
@@ -17,6 +22,7 @@ export function fader({ label, min, max, step, value, vertical = false, bare = f
   const draw = () => {
     const frac = (current - min) / (max - min || 1);
     fill.style[vertical ? 'height' : 'width'] = `${frac * 100}%`;
+    track.style.setProperty('--at', String(frac));
     val.textContent = format(current);
     node.setAttribute('aria-valuenow', String(current));
   };

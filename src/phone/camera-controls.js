@@ -44,7 +44,7 @@ export class CameraControls {
     this.hasTorch = caps.torch === true || (Array.isArray(caps.torch) && caps.torch.includes(true));
 
     if (hasRange(caps.zoom)) {
-      this.zoomRoot.append(this.slider('Zoom', 'zoom', caps.zoom, settings.zoom, { vertical: true, bare: true }));
+      this.zoomRoot.append(this.slider('Zoom', 'zoom', caps.zoom, settings.zoom, { vertical: true, bare: true, word: 'Zoom' }));
       this.zoomRoot.hidden = false;
     }
     if (hasRange(caps.exposureCompensation)) this.root.append(this.slider('Exposure', 'exposureCompensation', caps.exposureCompensation, settings.exposureCompensation));
@@ -86,7 +86,7 @@ export class CameraControls {
     this.lockButtons?.[key]?.classList.toggle('on', locked);
   }
 
-  slider(label, key, cap, value, { vertical = false, bare = false, format, extend } = {}) {
+  slider(label, key, cap, value, { vertical = false, bare = false, word = '', format, extend } = {}) {
     return fader({
       label,
       min: cap.min,
@@ -95,6 +95,7 @@ export class CameraControls {
       value: value ?? cap.min,
       vertical,
       bare,
+      word,
       format,
       onInput: (v) => {
         const constraint = { [key]: v };

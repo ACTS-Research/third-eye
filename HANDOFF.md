@@ -374,7 +374,12 @@ https://claude.ai/artifact/XAkuzVkxaGC7AJ29YSEtYK (`design/zoom/`): Z1 the
 word ZOOM at the bottom and the figure at the top, Z2 plus and minus, Z3 a
 handle carrying the figure, all three always there; Z4 at the start only,
 the strip filling and emptying by itself with DRAG TO ZOOM down it.
-**Not chosen yet: nothing built.**
+**Chosen and built the same day: "Z1 without the zoom amount at the
+top".** `fader()` in `phone/widgets.js` takes a `word`; the zoom strip
+gets "Zoom", written twice at the foot of the track (`.word`, and
+`.word.lit` in the dark colour, clipped above the fill by `--at`), so it
+reads on the empty bar and on the fill. No figure. `phone-screen.mjs`
+checks it (38). Not seen on a real iPhone.
 
 **Tempo sync: the stages** (the owner went on to 2 after 1; 3 and 4 are
 not decided). 1 and 2, built: above. 3:

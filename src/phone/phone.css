@@ -191,6 +191,10 @@ button.icon svg { width: 22px; height: 22px; }
 .fader.v { flex-direction: column; width: 56px; height: 100%; }
 .fader.v .track { flex: 1; width: 100%; min-height: 0; }
 .fader.v .fill { width: 100%; }
+/* The word on a bare upright bar (the zoom strip): at its foot, twice, the
+   second copy dark and cut off above the fill's edge so it reads on both. */
+.fader.v .track .word { position: absolute; inset: 0; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 9px; font: 700 14px/1 var(--display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink); pointer-events: none; }
+.fader.v .track .word.lit { color: var(--on-ink); clip-path: inset(calc((1 - var(--at, 0)) * 100%) 0 0 0); }
 .fader:not(.v) { display: grid; grid-template-columns: 96px 1fr; }
 .fader:not(.v) .track { height: 30px; grid-column: 2; grid-row: 1; }
 .fader:not(.v) .cap { grid-column: 1; grid-row: 1; }

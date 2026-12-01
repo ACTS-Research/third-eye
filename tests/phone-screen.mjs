@@ -1,6 +1,6 @@
 // The phone's live screen in both layouts (on its side and upright): the
 // horizontal preview that is also the XY pad, the triggers, six presets, the
-// camera icons, the bare zoom bar, latching Freeze, Rotate, upright frames
+// camera icons, the zoom bar and the word on it, latching Freeze, Rotate, upright frames
 // staying upright on the Mac, messages that leave the preview alone,
 // Reconnect, the remembered room, and scanning the Mac's code in the page.
 //   node tests/phone-screen.mjs
@@ -84,7 +84,32 @@ try {
     const b = document.getElementById(id);
     return !b.hidden && b.querySelector('svg') && !b.textContent.trim() && b.getAttribute('aria-label');
   })) && at.quick.t > at.bank.b - 1);
-  check('zoom is a bare bar the full height of the right edge', at.zoom && at.zoom.l > at.trigs[1].r - 1 && at.zoom.h > at.stage.h * 0.9 && (await phone.evaluate(() => document.getElementById('zoom').textContent.trim() === '')), at.zoom ? `${Math.round(at.zoom.w)}×${Math.round(at.zoom.h)}` : 'no zoom');
+  check('zoom is a bar the full height of the right edge', at.zoom && at.zoom.l > at.trigs[1].r - 1 && at.zoom.h > at.stage.h * 0.9, at.zoom ? `${Math.round(at.zoom.w)}×${Math.round(at.zoom.h)}` : 'no zoom');
+  // (The owner, 1 December: the strip "is not obvious". The word, and no figure.)
+  const word = await phone.evaluate(() => {
+    const track = document.querySelector('#zoom .fader .track');
+    const [plain, lit] = track.querySelectorAll('.word');
+    const t = track.getBoundingClientRect();
+    const range = document.createRange();
+    range.selectNodeContents(plain);
+    const w = range.getBoundingClientRect();
+    return { text: document.getElementById('zoom').textContent.trim(), plain: getComputedStyle(plain).textTransform + ':' + plain.textContent, clip: getComputedStyle(lit).clipPath, fromFoot: t.bottom - w.bottom, inside: w.left >= t.left && w.right <= t.right, size: parseFloat(getComputedStyle(plain).fontSize) };
+  });
+  check('it says ZOOM at its foot, and nothing else', word.text === 'ZoomZoom' && word.plain === 'uppercase:Zoom' && word.fromFoot > 4 && word.fromFoot < 20 && word.inside && word.size >= 12, JSON.stringify(word));
+  check('with nothing zoomed the dark copy of the word is cut away', word.clip.startsWith('inset(100%'), word.clip);
+  {
+    const strip = await phone.locator('#zoom .fader').boundingBox();
+    await phone.mouse.move(strip.x + strip.width / 2, strip.y + strip.height * 0.5);
+    await phone.mouse.down();
+    await phone.mouse.up();
+    const half = await phone.evaluate(() => ({ now: Number(document.querySelector('#zoom .fader').getAttribute('aria-valuenow')), clip: getComputedStyle(document.querySelector('#zoom .word.lit')).clipPath, fill: document.querySelector('#zoom .fill').style.height }));
+    check('zoomed half way, the fill reaches half and the word still reads below it', Math.abs(half.now - 3) < 0.25 && /^inset\((4[5-9]|5[0-5])/.test(half.clip), JSON.stringify(half));
+    if (process.env.SHOTS) await phone.screenshot({ path: `${process.env.SHOTS}/zoom-half.png` });
+    await phone.mouse.move(strip.x + strip.width / 2, strip.y + strip.height - 2);
+    await phone.mouse.down();
+    await phone.mouse.up();
+    if (process.env.SHOTS) await phone.screenshot({ path: `${process.env.SHOTS}/zoom-rest.png` });
+  }
   const names = await phone.locator('.preset .pname').allTextContents();
   check('the preset buttons carry the Mac\'s preset names', names[1] === 'Tunnel', names.slice(0, 4).join(', '));
   const third = await box('.preset >> nth=2');
@@ -144,7 +169,7 @@ try {
   at = await places();
   check('held upright, the preview is still horizontal, across the top', at.stage.w > 390 * 0.9 && Math.abs(at.stage.w / at.stage.h - 16 / 9) < 0.05 && at.stage.t < 120, `${Math.round(at.stage.w)}×${Math.round(at.stage.h)} of 390×844`);
   check('the presets are numbered across then down, two to a row', at.numbers === '123456' && at.presets[1].l > at.presets[0].l && Math.abs(at.presets[1].t - at.presets[0].t) < 2 && at.presets[2].t > at.presets[0].t && Math.abs(at.presets[2].l - at.presets[0].l) < 2 && at.presets[4].t > at.presets[2].t);
-  check('blink and freeze are stacked beside them, with zoom to their right', at.trigs[0].l > at.presets[1].l && at.trigs[1].t > at.trigs[0].b - 1 && Math.abs(at.trigs[0].l - at.trigs[1].l) < 2 && at.zoom.l > at.trigs[0].r - 1 && at.zoom.t >= at.stage.b - 1 && (await phone.evaluate(() => document.getElementById('zoom').textContent.trim() === '')));
+  check('blink and freeze are stacked beside them, with zoom to their right', at.trigs[0].l > at.presets[1].l && at.trigs[1].t > at.trigs[0].b - 1 && Math.abs(at.trigs[0].l - at.trigs[1].l) < 2 && at.zoom.l > at.trigs[0].r - 1 && at.zoom.t >= at.stage.b - 1 && (await phone.evaluate(() => document.querySelectorAll('#zoom .word').length === 2 && !document.querySelector('#zoom .val')?.offsetParent)));
   check('everything reads upright: nothing on the screen is drawn turned', await phone.evaluate(() => [...document.querySelectorAll('#root, #root *')].every((n) => n.id === 'self' || !/rotate|matrix\((?!1, 0, 0, 1)/.test(getComputedStyle(n).transform))));
   await press(0.2, 0.9);
   check('the pad works on the horizontal preview', await settle(async () => Math.abs((await source('pad.x')) - 0.2) < 0.03 && Math.abs((await source('pad.y')) - 0.1) < 0.03, 'pad upright'), `x ${(await source('pad.x')).toFixed(2)}, y ${(await source('pad.y')).toFixed(2)}`);
