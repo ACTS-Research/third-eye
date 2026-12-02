@@ -72,8 +72,9 @@ class Readback {
 }
 
 function effectSource(def) {
-  const uniforms = Object.keys(def.params)
-    .map((key) => `uniform float ${key};`)
+  // (A slider that runs has a second uniform: how far it has gone.)
+  const uniforms = Object.entries(def.params)
+    .map(([key, spec]) => `uniform float ${key};${spec.run ? `\nuniform float ${key}Run;` : ''}`)
     .join('\n');
   return `${HEADER}\n${uniforms}\n${def.frag}\n${FOOTER}`;
 }
@@ -231,6 +232,14 @@ class EffectInstance {
     this.program = pipe.programFor(def);
     this.values = { mix: 1 };
     for (const [key, spec] of Object.entries(def.params)) this.values[key] = spec.default;
+    // Sliders that are speeds (`run` in their spec): how far each has
+    // gone, added to every frame from its value now. `locked` (filled by
+    // modulation.js) holds a place given outright, for a slider locked to
+    // the beat itself.
+    this.runs = {};
+    this.locked = {};
+    for (const [key, spec] of Object.entries(def.params)) if (spec.run) this.runs[key] = 0;
+    this.ranAt = 0;
     this.own = null;
     this.cur = 0;
     if (def.uses?.prev) {
@@ -294,6 +303,17 @@ class EffectInstance {
     p.f('uTime', ctx.time);
     p.v3('uPhone', ctx.phone[0], ctx.phone[1], ctx.phone[2]);
     for (const key in this.def.params) p.f(key, this.values[key]);
+    const dt = this.ranAt ? Math.min(0.25, Math.max(0, (ctx.now - this.ranAt) / 1000)) : 0;
+    this.ranAt = ctx.now;
+    for (const key in this.runs) {
+      const spec = this.def.params[key];
+      const place = this.locked[key];
+      if (place !== undefined && place !== null) this.runs[key] = place;
+      else this.runs[key] += dt * (typeof spec.run === 'function' ? spec.run(this.values[key]) : this.values[key]);
+      // (Kept small where the picture repeats, so it stays exact for hours.)
+      if (spec.wrap) this.runs[key] = ((this.runs[key] % spec.wrap) + spec.wrap) % spec.wrap;
+      p.f(`${key}Run`, this.runs[key]);
+    }
     drawFullscreen(gl);
     return dst.tex;
   }

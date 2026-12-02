@@ -75,6 +75,7 @@ export class Modulation {
   // for sliders locked to it.
   frame(dt, beats = 0, bpm = 120) {
     this.bpm = bpm;
+    this.beats = beats;
     const state = this.store.state;
     if (this.dirty) this.rebuild();
 
@@ -189,12 +190,25 @@ export class Modulation {
     for (const key in specs) v[key] = params[key];
     v.mix = item.mix;
     // A slider locked to the tempo is as long as its beats come to now.
+    // A slider that is a speed (`run`) is locked in one of two ways: to
+    // the tempo's pace (its value becomes the speed that makes one cycle in
+    // its beats, either way, or none for "still"; where it has got to is
+    // kept, so it never jumps), or, with `lock: 'beat'`, to the beat itself
+    // (its place is given outright: the beat counted in its beats).
+    if (inst.locked) for (const key in inst.locked) inst.locked[key] = null;
     if (item.sync) {
       for (const key in item.sync) {
         const spec = specs[key];
         if (!spec?.sync) continue;
-        const { min, max } = paramRange(spec);
-        v[key] = syncSeconds(item.sync[key], this.bpm, min, max);
+        const beats = item.sync[key];
+        if (!spec.run) {
+          const { min, max } = paramRange(spec);
+          v[key] = syncSeconds(beats, this.bpm, min, max);
+        } else if (spec.lock === 'beat') {
+          if (inst.locked) inst.locked[key] = (this.beats ?? 0) / beats;
+        } else {
+          v[key] = beats === 'still' ? 0 : (Math.sign(beats) * spec.cycle) / ((Math.abs(beats) * 60) / (this.bpm > 0 ? this.bpm : 120));
+        }
       }
     }
 

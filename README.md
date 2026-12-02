@@ -577,16 +577,16 @@ to fold its card.
 | Trails | Lighten, smear, add or darken persistence |
 | Time | Each point of the picture looks some way into the past. **reach** is how far back the oldest picture is, from 1 to 8 seconds (256 past pictures, a little softer than the live one); the metronome beside it locks it to the tempo (one beat to four bars, as far as that comes to within 1 to 8 seconds), and it then follows the tempo as it changes. **delay** is how far back every point looks at least, **spread** how much further back the driver sends it (to the left: the other way round). **driven by** chooses what decides (see below); with **Itself**, **shape** does: the whole frame at once, down, across, from the centre, or the picture's own brightness (slit-scan). (Called Time Delay / Slit-scan before 24 November 2026; presets that used it look as they did) |
 | Scan | The picture as scan lines, each lifted into relief by what drives it (to start with, its own brightness), like a landscape seen from the front: a nearer line that rises hides the ones behind. **lines** is how many, **lift** how high (to the left, pushed down), **thickness** of the gap between two lines; **between** fills the gaps with black, the picture dimmed, or the picture; **colour** is the picture's own or white; **direction** runs the lines across or down |
-| Kaleidoscope / Mirror | Segments, spin, or plain left/right, top/bottom and quad mirrors |
+| Kaleidoscope / Mirror | Segments, spin, or plain left/right, top/bottom and quad mirrors. **spin** turns it by itself, either way; the metronome beside it locks the turning to the tempo (one turn every 2 to 16 bars, either way, or still) |
 | Rotate / Counter-rotate | Follows the phone's roll: `follow` 1 keeps the horizon level, -1 doubles the roll |
-| Pixel Displacement | Driven by noise, or by the picture's own brightness or colour |
+| Pixel Displacement | Driven by noise, or by the picture's own brightness or colour. **speed** is how fast the noise drifts: always free, never locked to the tempo |
 | RGB Offset | Linear or radial channel split |
 | Edge Glow | Sobel edges with a halo, tint and direction-based rainbow |
 | Posterize | Levels, gamma, dither, pixelate |
-| False Colour / Thermal | Five palettes, banding, cycling |
+| False Colour / Thermal | Five palettes, banding, cycling. **cycle** runs the colours round the palette by itself, either way; the metronome locks it to the tempo (through the colours and back every 1 to 8 bars) |
 | Tone | Brightness, contrast and colour in one place. **exposure** runs from an eighth of the light to eight times. **contrast** leaves the picture alone mid-slider; to the left it flattens to grey and then turns over into a negative. **saturation** and **hue** as usual. The **tint** gives the dark parts one colour (**shadows**) and the bright parts another (**highlights**), each chosen on a bar of the colour circle; **tint** is how much of the picture's own colour they replace. (This replaced Contrast / Brightness and Hue Shift on 22 November 2026; a saved preset that used either now has Tone, set to match) |
 | Blur / Glow | One wide blur, used three ways. **size** runs from a pixel or two to a third of the picture. **soften** to the right gives the picture over to the blur; to the left it sharpens, and at the far left haloes. **glow** adds the blurred highlights back over the picture. **stretch** turns the blur into a streak along **angle** |
-| Noise | Video static that takes the picture over speck by speck: **amount** from a little grain to nothing but static, **grain** from single pixels to large blocks, **speed** from frozen to changing every frame, **colour** from black-and-white to coloured, and **bite** for where it eats first (right: the bright parts; left: the dark) |
+| Noise | Video static that takes the picture over speck by speck: **amount** from a little grain to nothing but static, **grain** from single pixels to large blocks, **speed** from frozen to changing every frame (the metronome locks it to the beat: new static every bar, 2 beats, beat, half or quarter beat), **colour** from black-and-white to coloured, and **bite** for where it eats first (right: the bright parts; left: the dark) |
 | Motion | Shows only what moves, or only what is still (**show**). **sensitivity** is how little movement counts, **softness** the edge, **memory** how long a point that moved goes on counting. **rest** is what fills the remainder: black, the picture as it last was there (so movement paints the picture in, or, showing what is still, people who move never appear), or the picture dimmed. **movement of** chooses whose movement decides: input A's or input B's |
 | Gravity | The picture keeps what it showed and lets it fall. **pull** is how fast; "down" is real down when a phone is paired (roll the phone and it pours the other way; point it at the floor and it stops), turned by **angle**, and the foot of the picture when none is. **drag** lets movement in the picture carry it along, **hold** is how long what has fallen stays, **spread** widens it as it goes, and **blend** chooses what falls: everything (Pour), the bright parts, or the dark parts |
 | Mix B | Mixes input B in: nine modes (see [Inputs](#inputs)) |
@@ -725,6 +725,28 @@ off again.
   can do.`): Time can reach back 8 seconds at most, Blink's attack lasts 5
   at most and its release 10, a fade 30.
 - A fade still starts when it is asked for, not on the next beat.
+
+**Speeds locked to the tempo.** Four sliders move the picture by
+themselves: Kaleidoscope's **spin**, Thermal's **cycle**, Noise's **speed**
+and Pixel Displacement's **speed**. Each keeps where it has got to, so its
+speed can be changed while it runs and the picture carries on from there:
+a slow drift can be ridden up into an obvious one by hand, with no jump.
+Sync is never on to begin with: free drift is a look of its own.
+
+- **Spin and cycle** go either way, so their synced bar does too: **still**
+  in the middle, one way to its left and the other to its right, faster
+  toward the ends, with one block lit. The bar sits on a line of its own
+  under the slider's row, the figure (`↻ 4 bars`) beside the metronome,
+  and a line under it says what that comes to (`one turn every 4 bars:
+  8.0 s at 120`). They keep the tempo's **pace**: a turn takes four bars,
+  but does not have to begin on bar one, so nothing jumps when you tap or
+  the clock restarts.
+- **Noise's speed** is locked to the **beat itself**: the static changes
+  as each bar, 2 beats, beat, half or quarter beat begins.
+- **Pixel Displacement's speed** has no Sync: a drift has no cycle for a
+  bar to mean.
+- Video Feedback, Trails and Gravity also move by themselves, by feeding
+  on their own last frame. They are as they were.
 
 **Blink.** `B`, the Blink button and any trigger bound to Blink do one
 thing, and each preset says what: a sudden move of sliders you choose, to
@@ -1319,6 +1341,7 @@ npm test
 | `tests/midi-audio.mjs` | Audio analysis on Chromium's fake microphone; MIDI through a stand-in device, MIDI map mode for buttons, presets, faders and parameters |
 | `tests/clock.mjs` | MIDI clock, the arithmetic alone (no browser, a few seconds): the speed and the beat read from incoming pulses with wobble, a change of speed, Start, Stop, Continue, a Song Position and a clock that stops arriving; the pulses handed over when sending (even, on the app's beats, never twice, Start on a beat, Stop, a change of tempo, a tap, a page that could not run) |
 | `tests/lfo-sync.mjs` | An LFO's settings and picture in the Modulation boxes and on the LFOs tab: the Sync switch and its one bar (Hz, or nine lengths with one lit; click, drag, arrow keys), 8 and 16 bars, every place showing the same LFO following the others, a locked LFO keeping the tempo's time, the waveform with what reaches the slider on it (amount, negative amount, offset, shape, Random steps), the meter of what reaches the slider for a source that is not an LFO, nothing running out of its box, a reload |
+| `tests/sync-moves.mjs` | The sliders that move the picture by themselves: Kaleidoscope's spin, Thermal's cycle, Noise's speed and Displacement's speed each keeping where it has got to (still at nothing, a radian a second at 1, staying put when stopped); spin and cycle locked to the tempo's pace on a bar that goes both ways with still in the middle, following a change of tempo; Noise locked to the beat itself; Displacement not offered; the pictures drawn with no render error; room in the row for the longest figure; a reload |
 | `tests/sync-times.mjs` | Lengths of time locked to the tempo: a preset's fade and a step's fade (the field, the metronome, the menu of lengths, the menu opening inside the step's pop-up, what the tiles say, the fade the engine is asked for at two tempos), the default fade, Blink's attack and release (the bar that fills by length, the line under it, how long a blink takes to rise), Time's reach (following the tempo, held at 8 s with the line saying so, hatched blocks), room in the rows, a show file, a reload |
 | `tests/midi-clock.mjs` | MIDI clock in the app, `/control` making the picture, stand-in devices: Setup's Clock row, following (the speed read, EXT on the perform screen, Tap off, Start, Stop, no clock arriving, a named device), sending (pulses at the show's tempo, Start on a beat from the button and `K`, Stop, a typed tempo, switching off, a device not connected) |
 | `tests/phone-sound.mjs` | The phone's sound as a control signal: Send sound on the phone, iPhone as the Mac's audio input, the level and a band following the phone's (stand-in) microphone, the line saying what arrives, nothing played, the sound surviving a camera flip, switching it off, going back to the Mac's own input |

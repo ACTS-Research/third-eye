@@ -381,8 +381,70 @@ gets "Zoom", written twice at the foot of the track (`.word`, and
 reads on the empty bar and on the fill. No figure. `phone-screen.mjs`
 checks it (38). Not seen on a real iPhone.
 
-**Tempo sync: the stages** (the owner went on to 2 after 1; 3 and 4 are
-not decided). 1 and 2, built: above. 3:
+**The owner on movement, before stage 3 (2 December). Keep these in mind
+for anything that moves:**
+
+- "It's fine to have some cycling / moving effect parameters that are
+  unsync'd where others are. Sometimes this is just 'drift' from mild &
+  slow to more obvious. We can determine these as we go." So Sync is
+  never the default and never forced: free drift is a look of its own,
+  and which sliders get a Sync switch is decided one at a time.
+- "Feedback of various kinds is a positive." The effects that feed on
+  their own last frame (Video Feedback, Trails, Gravity) are wanted as
+  they are; stage 3 does not touch them. More of that kind is welcome.
+- What "moves by itself" (told to the owner the same day): four sliders
+  run by the clock, where the picture code works the position out as
+  seconds × speed (`uTime * spin` in `kaleido.js`, `uTime * cycle` in
+  `thermal.js`, `uTime * speed` in `displace.js`, a tick count in
+  `noise.js`), and the three feedback effects, whose sliders are amounts
+  per frame. Because the position is time × speed, moving one of those
+  four sliders should make the picture jump, more the longer the app has
+  been open (from the code; not looked at on screen). A slow drift cannot
+  be ridden up into an obvious one without that jump: fixing it means
+  keeping the position reached and adding to it each frame, which is the
+  same work as locking it to the tempo.
+- A recipe that works today, from the code and not tried: Kaleidoscope
+  spin at 0, a synced Ramp LFO on **angle**, "replaces the value",
+  amount 1: one turn per cycle of the LFO, no seam.
+
+**Tempo sync, stage 3: the sliders that move by themselves (built 2
+December).** Mock-ups https://claude.ai/artifact/8gRH3Mjywd8Su8zbUFjAH3
+(`design/sync3/`); the owner: "M1, your set, keep the pace".
+
+- **A slider that `run`s** (its spec): a speed. The pipeline keeps, for
+  each effect instance, how far it has gone (`EffectInstance.runs`, added
+  to each frame it is drawn from its value now, wrapped where the picture
+  repeats) and hands it to the picture code as a second uniform,
+  `<key>Run`. So `kaleido.js` uses `spinRun` where it had `uTime * spin`,
+  `thermal.js` `cycleRun`, `displace.js` `speedRun`, and `noise.js`
+  `floor(speedRun)` (`run: (v) => 60 * v * v`). A speed changed while it
+  runs no longer makes the picture jump, synced or free.
+- **Locked to the tempo's pace** (`spin`, `cycle`): the spec has `sync`
+  (beats to a cycle), `cycle` (how much run one cycle is: a whole circle,
+  or 2 for the palette there and back), `both` (the two arrows) and
+  `says`. The chain item's `sync[key]` is the length with its sign, or
+  `'still'`. `modulation.js` (`resolveInto`) makes the slider's value the
+  speed that gives one cycle in that many beats at the tempo now; the run
+  carries on from where it was. Not tied to the bar: the owner chose that.
+- **Locked to the beat itself** (Noise's `speed`: `lock: 'beat'`):
+  `resolveInto` puts the place outright in `inst.locked[key]`, the beat
+  counted in the slider's beats, and the pipeline uses it in place of
+  adding.
+- **Not offered:** Displacement's `speed` (`run: true`, no `sync`). The
+  feedback effects are untouched.
+- **The screen:** `syncBar` takes signed lengths and the word 'still'
+  (`isOn`), marks one block faintly (`mark`), and can hand its row of
+  lengths back (`stepsOutside`) for `chain.js` to put under the row with
+  the line (`.sync-under`): nine blocks do not fit beside the Fader and
+  Mod buttons. A length of time (Time's reach) is still inline.
+- **Tests:** `sync-moves.mjs` (31).
+- **A scene fading out** keeps the speeds it had (they are only worked out
+  for the scene coming in), and a slider locked to the beat holds still
+  for the length of the fade.
+- **Not seen on the owner's Mac.**
+
+**Tempo sync: the stages** (1, 2 and 3 are built: above; 4 is not
+decided). 3 was:
 the effects that move by themselves (Kaleidoscope spin, Thermal colour
 cycle, Displacement and Noise speed): their motion has to come from the
 beat in the shader, not from seconds. 4, new behaviours and their own

@@ -9,7 +9,10 @@ export default {
     // From single pixels to blocks an eighth of the picture high.
     grain: { min: 0, max: 1, default: 0.1, step: 0.005 },
     // 0 is frozen; 1 changes on every frame.
-    speed: { min: 0, max: 1, default: 1, step: 0.005 },
+    // (It `run`s: see Kaleidoscope's spin. What is kept is how many times
+    // the static has changed. Locked to the tempo it changes every so many
+    // beats, on the beat itself: `lock`.)
+    speed: { min: 0, max: 1, default: 1, step: 0.005, run: (v) => 60 * v * v, wrap: 4093, sync: [4, 2, 1, 0.5, 0.25], lock: 'beat', says: 'new static every' },
     // 0 is black-and-white static, 1 is coloured.
     colour: { min: 0, max: 1, default: 0, step: 0.005 },
     // Where it bites first: right, the bright parts; left, the dark parts.
@@ -30,7 +33,7 @@ vec3 flakes(vec3 at) {
 vec4 effect(vec2 uv) {
   float cell = pow(2.0, grain * 6.5) * uResolution.y / 720.0;
   vec2 id = floor(uv * uResolution / cell);
-  float tick = mod(floor(uTime * 60.0 * speed * speed), 4093.0);
+  float tick = mod(floor(speedRun), 4093.0);
   vec3 one = flakes(vec3(id, tick));
   vec3 two = flakes(vec3(id, tick + 4099.0));
   vec3 pic = texture(uTex, uv).rgb;

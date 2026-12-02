@@ -465,20 +465,28 @@ const syncSvg = `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke=
 // Both go by the tempo, so `refresh()` is called when that changes.
 // `sync` is the length in use, 0 for off. onSync(beats | 0) hears the
 // switch and the row; the value is heard through free.onInput.
+// `mark`: a length whose block is always shown faintly (standing still, in
+// the middle of a bar that goes both ways).
 // `tight`: the metronome alone, without the word, where the row is short.
 // `noteOutside`: the line is not put under the bar; it is returned as
 // `note` for the row to place (a row with buttons beside the bar).
-// Returns { node, rate, note, set({ sync, value }), refresh() }.
-export function syncBar({ label = '', free, lengths, nameOf, sync = 0, onSync, fill = 'one', fits = null, noteOf = null, start = null, tight = false, noteOutside = false }) {
+// `stepsOutside`: the row of lengths is not put beside the switch either;
+// it is returned as `steps`, for a row too short to hold it (nine blocks
+// beside two buttons). The figure stays by the switch.
+// Returns { node, rate, note, steps, set({ sync, value }), refresh() }.
+export function syncBar({ label = '', free, lengths, nameOf, sync = 0, onSync, fill = 'one', fits = null, noteOf = null, start = null, tight = false, noteOutside = false, stepsOutside = false, mark = null }) {
+  // (A length is a number of beats; one that goes both ways carries its
+  // sign, and may be the word for standing still. 0 is Sync off.)
+  const isOn = (v) => v !== 0 && v !== null && v !== undefined;
   let current = sync;
   // The length to come back to when Sync is switched on again.
-  let last = sync > 0 ? sync : (start ?? (lengths.includes(4) ? 4 : lengths[0]));
+  let last = isOn(sync) ? sync : (start ?? (lengths.includes(4) ? 4 : lengths[0]));
   const rate = bar({ ...free, label: free.label ?? label });
   const button = el('button', { type: 'button', class: `switch sync-switch${tight ? ' tight' : ''}`, title: 'Sync: lock to the tempo', 'aria-label': `${label}: sync to the tempo` });
   button.innerHTML = tight ? syncSvg : `${syncSvg}<span>Sync</span>`;
   const steps = el('input', { type: 'range', class: 'bar steps', min: '0', max: String(lengths.length - 1), step: '1', 'aria-label': `${label}: a length in beats and bars, locked to the tempo` });
   const said = el('input', { type: 'text', class: 'bar-value', readOnly: true, tabIndex: -1, 'aria-hidden': 'true' });
-  const stepField = el('span', { class: 'bar-field sync-steps' }, [steps, said]);
+  const stepField = el('span', { class: `bar-field sync-steps${stepsOutside ? ' figure-only' : ''}` }, stepsOutside ? [said] : [steps, said]);
   const note = noteOf ? el('span', { class: 'sync-note dim small', role: 'status' }) : null;
 
   // One layer of the bar's background, from a% to b% of its width.
@@ -487,10 +495,11 @@ export function syncBar({ label = '', free, lengths, nameOf, sync = 0, onSync, f
     return `${image} ${size >= 100 ? 0 : (a / (100 - size)) * 100}% 0 / ${size}% 100% no-repeat`;
   };
   function show() {
-    const on = current > 0;
+    const on = isOn(current);
     button.setAttribute('aria-pressed', String(on));
     rate.node.hidden = on;
     stepField.hidden = !on;
+    if (stepsOutside) steps.hidden = !on;
     if (note) {
       note.hidden = !on;
       note.textContent = on ? noteOf(current) : '';
@@ -518,17 +527,22 @@ export function syncBar({ label = '', free, lengths, nameOf, sync = 0, onSync, f
         layers.push(span(`repeating-linear-gradient(135deg, var(${dark ? '--bg' : '--line'}) 0 2px, transparent 2px 6px)`, (k / n) * 100, ((k + 1) / n) * 100));
       });
     }
-    layers.push(`linear-gradient(90deg, transparent ${a}%, var(--ink) ${a}%, var(--ink) ${b}%, transparent ${b}%)`, 'var(--bg)');
+    layers.push(`linear-gradient(90deg, transparent ${a}%, var(--ink) ${a}%, var(--ink) ${b}%, transparent ${b}%)`);
+    // (`mark`: one block shown faintly whatever is chosen: standing still,
+    // in the middle of a bar that goes both ways.)
+    const m = mark === null ? -1 : lengths.indexOf(mark);
+    if (m >= 0) layers.push(span('linear-gradient(var(--wash), var(--wash))', (m / n) * 100, ((m + 1) / n) * 100));
+    layers.push('var(--bg)');
     steps.style.background = layers.join(', ');
   }
   function choose(beats) {
     if (beats === current) return;
     current = beats;
-    if (beats > 0) last = beats;
+    if (isOn(beats)) last = beats;
     show();
     onSync?.(current);
   }
-  button.addEventListener('click', () => choose(current > 0 ? 0 : last));
+  button.addEventListener('click', () => choose(isOn(current) ? 0 : last));
   // The pointer picks the block it is over (a range input would pick by
   // where its thumb would be, which is not quite the same place).
   const at = (e) => {
@@ -553,12 +567,13 @@ export function syncBar({ label = '', free, lengths, nameOf, sync = 0, onSync, f
     node: el('span', { class: `sync-bar${note && !noteOutside ? ' noted' : ''}` }, [button, rate.node, stepField, noteOutside ? null : note]),
     rate,
     note,
+    steps: stepsOutside ? steps : null,
     refresh: show,
     set({ sync: s, value }) {
       if (value !== undefined) rate.set(value);
       if (s !== undefined && s !== current) {
         current = s;
-        if (s > 0) last = s;
+        if (isOn(s)) last = s;
         show();
       }
     },

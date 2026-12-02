@@ -180,8 +180,12 @@ function sanitizeEffect(raw) {
   // offers lengths (`sync`) and one of those lengths. The slider's own
   // value, in its own units, is kept beside it for when Sync goes off.
   const sync = {};
+  // (A slider that goes both ways: a length with its sign, or 'still'.)
   for (const [key, beats] of Object.entries(item.sync && typeof item.sync === 'object' ? item.sync : {})) {
-    if (def.params[key]?.sync?.includes(Number(beats))) sync[key] = Number(beats);
+    const spec = def.params[key];
+    if (!spec?.sync) continue;
+    if (spec.both && beats === 'still') sync[key] = 'still';
+    else if (spec.sync.includes(Number(beats)) || (spec.both && spec.sync.includes(-Number(beats)))) sync[key] = Number(beats);
   }
   return {
     uid: typeof item.uid === 'string' && item.uid ? item.uid : uid(),

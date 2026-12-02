@@ -486,6 +486,13 @@ input.bar.steps::-moz-range-thumb { width: 0; }
 .param .sync-bar .bar-field { grid-template-columns: minmax(40px, 180px) 62px; }
 .param .sync-bar input.bar-value { width: 62px; }
 .param > .sync-note { grid-column: 2 / -1; line-height: 1.3; margin: -2px 0 4px; }
+/* A speed locked to the tempo: its row of lengths, and the line, under the
+   row from the field to the edge; the figure alone by the metronome. */
+.param > .sync-under { grid-column: 2 / -1; display: flex; flex-direction: column; gap: 3px; margin: -2px 0 4px; min-width: 0; }
+.param > .sync-under input.bar.steps { max-width: 330px; }
+.param > .sync-under .sync-note { line-height: 1.3; }
+.param .sync-bar .bar-field.figure-only { grid-template-columns: minmax(0, 1fr); }
+.param .sync-bar .figure-only input.bar-value { width: 100%; text-align: left; }
 .sync-field { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
 .sync-field input[type='number'] { width: 64px; }
 .sync-field .menu.sync-length { min-width: 96px; }

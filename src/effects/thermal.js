@@ -5,7 +5,10 @@ export default {
     palette: { options: { Thermal: 0, 'Night vision': 1, Rainbow: 2, Fire: 3, Ice: 4 }, default: 0 },
     contrast: { min: 0.2, max: 4, default: 1.2, step: 0.01 },
     shift: { min: -1, max: 1, default: 0, step: 0.005 },
-    cycle: { min: -4, max: 4, default: 0, step: 0.01, curve: 2.5, center: 0 },
+    // How fast the colours run round the palette, either way (it `run`s:
+    // see Kaleidoscope's spin). Locked to the tempo it is once through the
+    // colours and back (`cycle`: 2) every so many beats.
+    cycle: { min: -4, max: 4, default: 0, step: 0.01, curve: 2.5, center: 0, run: true, wrap: 2, cycle: 2, sync: [4, 8, 16, 32], both: ['←', '→'], says: 'through the colours and back every' },
     bands: { min: 0, max: 24, default: 0, step: 1 },
   },
   frag: /* glsl */ `
@@ -28,7 +31,8 @@ vec3 colourMap(float t) {
 vec4 effect(vec2 uv) {
   float t = (luma(texture(uTex, uv).rgb) - 0.5) * contrast + 0.5 + shift;
   if (bands > 1.5) t = floor(t * bands) / (bands - 1.0);
-  if (cycle != 0.0) t = abs(fract((t + uTime * cycle) * 0.5) * 2.0 - 1.0);
+  // (Once it has run it stays folded where it stopped: nothing jumps.)
+  if (cycle != 0.0 || cycleRun != 0.0) t = abs(fract((t + cycleRun) * 0.5) * 2.0 - 1.0);
   return vec4(colourMap(t), 1.0);
 }
 `,

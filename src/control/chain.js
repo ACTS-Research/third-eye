@@ -188,22 +188,40 @@ export function mountChain(roots, ui) {
           write(v);
         },
       };
-      // A slider that is a length of time can be locked to the tempo
-      // (mock-up B1, design/sync2/): its beats are kept in the effect's
-      // `sync`, beside its own value in seconds.
-      const lengths = spec.sync ?? null;
+      // A slider can be locked to the tempo when its spec offers lengths
+      // (`sync`): its beats are kept in the effect's `sync`, beside its own
+      // value. A length of time (mock-up B1, design/sync2/) fills the bar
+      // as far as its length. A speed (`run`; mock-ups M1 and M3,
+      // design/sync3/) lights one block: slowest first, or, for one that
+      // goes both ways, still in the middle, one way to the left and the
+      // other to the right, faster toward the ends.
+      const speed = !!spec.run;
+      const lengths = !spec.sync ? null : !spec.both ? spec.sync : [...spec.sync.map((n) => -n), 'still', ...spec.sync.slice().reverse()];
+      const plain = (beats) => syncName(Math.abs(beats));
+      const named = (beats) => (beats === 'still' ? 'still' : spec.both ? `${spec.both[beats < 0 ? 0 : 1]} ${plain(beats)}` : plain(beats));
+      const tempoNote = (beats) => {
+        if (!speed) return syncNote(beats, ui.bpmNow(), spec.min, spec.max, syncName);
+        if (beats === 'still') return 'still';
+        if (spec.lock === 'beat') return `${spec.says} ${plain(beats)}, on the beat`;
+        const bpm = ui.bpmNow();
+        return `${spec.says} ${plain(beats)}: ${((Math.abs(beats) * 60) / bpm).toFixed(1)} s at ${Math.round(bpm * 10) / 10}`;
+      };
       const locked = lengths
         ? syncBar({
             label,
             free: options,
             lengths,
-            nameOf: syncName,
-            fill: 'length',
+            nameOf: named,
+            fill: speed ? 'one' : 'length',
+            mark: spec.both ? 'still' : null,
+            start: spec.both ? spec.sync.at(-2) ?? spec.sync[0] : speed ? (spec.sync.includes(1) ? 1 : spec.sync[0]) : null,
             tight: true,
             noteOutside: true,
+            // (A speed's row of lengths goes under the row, with room.)
+            stepsOutside: speed,
             sync: item.sync?.[key] ?? 0,
-            fits: (beats) => syncFits(beats, ui.bpmNow(), spec.min, spec.max),
-            noteOf: (beats) => syncNote(beats, ui.bpmNow(), spec.min, spec.max, syncName),
+            fits: speed ? null : (beats) => syncFits(beats, ui.bpmNow(), spec.min, spec.max),
+            noteOf: tempoNote,
             onSync: (beats) => {
               touched(key, label);
               const sync = { ...(store.findEffect(item.uid)?.sync ?? {}) };
@@ -277,7 +295,7 @@ export function mountChain(roots, ui) {
         modButton.textContent = now.text;
         modButton.setAttribute('aria-pressed', String(now.on));
       } });
-      return rowFor(key, label, locked ? locked.node : control.node, [pin, el('span', { class: 'mod-pair' }, [modButton, sourceMenu.node])], locked?.note ?? null);
+      return rowFor(key, label, locked ? locked.node : control.node, [pin, el('span', { class: 'mod-pair' }, [modButton, sourceMenu.node])], !locked ? null : locked.steps ? el('div', { class: 'sync-under' }, [locked.steps, locked.note]) : locked.note);
     };
 
     pane.append(slider('mix', def.mixLabel ?? 'wet / dry', { min: 0, max: 1, step: 0.01, default: 1 }, item.mix, (v) => store.patchItem('chain', item.uid, { mix: v })));

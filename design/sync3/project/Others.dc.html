@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>M3 Noise ticking in time, and Thermal's colours cycling</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@500;700;800&amp;family=JetBrains+Mono:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#02060a}
+button{font-family:'JetBrains Mono',monospace;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 640px; height: 620px; position: relative; overflow: hidden; background: #02060a; color: #7ce3ff; font-family: 'JetBrains Mono', monospace; font-size: 13px; box-sizing: border-box; padding: 20px; display: flex; flex-direction: column; gap: 12px">
+  <div style="display: flex; justify-content: space-between; align-items: center">
+    <span style="font-size: 11px; letter-spacing: 0.1em; color: #64b7ce">EDIT · PARAMETERS</span>
+    <div style="display: flex; align-items: center; gap: 8px">
+      <button style="{{tapStyle}}"><span>T</span><b style="font: 700 18px/1 'Big Shoulders Display', sans-serif">TAP</b></button>
+      <span style="border: 1px solid #2c515d; padding: 5px 8px">120</span>
+      <span>BPM</span>
+    </div>
+  </div>
+  <div style="height: 96px; flex-shrink: 0; border: 1px solid #2c515d; display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); grid-template-rows: repeat(4, minmax(0, 1fr))" role="img" aria-label="The picture: video static">
+    <sc-for list="{{static}}" as="c" hint-placeholder-count="96">
+      <span aria-hidden="true" style="{{c.style}}"></span>
+    </sc-for>
+  </div>
+  <div style="border: 1px solid #7ce3ff; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px">
+    <b style="font: 700 20px/1 'Big Shoulders Display', sans-serif; letter-spacing: 0.04em">1 NOISE</b>
+    <sc-for list="{{noiseRows}}" as="r" hint-placeholder-count="1">
+      <div style="display: flex; flex-direction: column; gap: 3px">
+        <div style="display: grid; grid-template-columns: 84px minmax(0, 1fr) auto auto; gap: 8px; align-items: center">
+          <span>{{r.label}}</span>
+          <div style="display: flex; gap: 6px; align-items: center">
+            <button onClick="{{r.toggle}}" aria-pressed="{{r.synced}}" aria-label="{{r.syncLabel}}" title="Sync: lock to the tempo" style="{{r.syncStyle}}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M8.5 20.5L10.6 3.5h2.8l2.1 17ZM6.5 20.5h11M12 15.5L18.5 6.5"></path></svg></button>
+            <button onPointerDown="{{r.down}}" onPointerMove="{{r.move}}" onPointerUp="{{r.up}}" aria-label="{{r.barLabel}}" style="position: relative; display: flex; flex-grow: 1; height: 24px; padding: 0; border: 1px solid #7ce3ff; background: transparent; touch-action: none; overflow: hidden; cursor: ew-resize">
+              <span aria-hidden="true" style="{{r.fill}}"></span>
+              <sc-for list="{{r.cells}}" as="c" hint-placeholder-count="0">
+                <span aria-hidden="true" style="{{c.style}}"></span>
+              </sc-for>
+            </button>
+            <b style="width: 84px; flex-shrink: 0; text-align: right; font: 700 18px/1 'Big Shoulders Display', sans-serif">{{r.text}}</b>
+          </div>
+          <button style="padding: 4px 8px; border: 1px solid #2c515d; background: transparent; color: #7ce3ff; font-size: 10px; letter-spacing: 0.08em">FADER</button>
+          <button style="padding: 4px 8px; border: 1px solid #2c515d; background: transparent; color: #7ce3ff; font-size: 10px; letter-spacing: 0.08em">+ MOD</button>
+        </div>
+        <span style="margin-left: 92px; min-height: 16px; font-size: 12px; color: #64b7ce">{{r.note}}</span>
+      </div>
+    </sc-for>
+  </div>
+  <div style="height: 60px; flex-shrink: 0; border: 1px solid #2c515d; display: grid; grid-template-columns: repeat(32, minmax(0, 1fr))" role="img" aria-label="The picture: a ramp from dark to light, in false colour">
+    <sc-for list="{{ramp}}" as="c" hint-placeholder-count="32">
+      <span aria-hidden="true" style="{{c.style}}"></span>
+    </sc-for>
+  </div>
+  <div style="border: 1px solid #7ce3ff; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px">
+    <b style="font: 700 20px/1 'Big Shoulders Display', sans-serif; letter-spacing: 0.04em">2 FALSE COLOUR / THERMAL</b>
+    <sc-for list="{{thermalRows}}" as="r" hint-placeholder-count="1">
+      <div style="display: flex; flex-direction: column; gap: 3px">
+        <div style="display: grid; grid-template-columns: 84px minmax(0, 1fr) auto auto; gap: 8px; align-items: center">
+          <span>{{r.label}}</span>
+          <div style="display: flex; gap: 6px; align-items: center">
+            <button onClick="{{r.toggle}}" aria-pressed="{{r.synced}}" aria-label="{{r.syncLabel}}" title="Sync: lock to the tempo" style="{{r.syncStyle}}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M8.5 20.5L10.6 3.5h2.8l2.1 17ZM6.5 20.5h11M12 15.5L18.5 6.5"></path></svg></button>
+            <button onPointerDown="{{r.down}}" onPointerMove="{{r.move}}" onPointerUp="{{r.up}}" aria-label="{{r.barLabel}}" style="position: relative; display: flex; flex-grow: 1; height: 24px; padding: 0; border: 1px solid #7ce3ff; background: transparent; touch-action: none; overflow: hidden; cursor: ew-resize">
+              <span aria-hidden="true" style="{{r.fill}}"></span>
+              <sc-for list="{{r.cells}}" as="c" hint-placeholder-count="0">
+                <span aria-hidden="true" style="{{c.style}}"></span>
+              </sc-for>
+            </button>
+            <b style="width: 84px; flex-shrink: 0; text-align: right; font: 700 18px/1 'Big Shoulders Display', sans-serif">{{r.text}}</b>
+          </div>
+          <button style="padding: 4px 8px; border: 1px solid #2c515d; background: transparent; color: #7ce3ff; font-size: 10px; letter-spacing: 0.08em">FADER</button>
+          <button style="padding: 4px 8px; border: 1px solid #2c515d; background: transparent; color: #7ce3ff; font-size: 10px; letter-spacing: 0.08em">+ MOD</button>
+        </div>
+        <span style="margin-left: 92px; min-height: 16px; font-size: 12px; color: #64b7ce">{{r.note}}</span>
+      </div>
+    </sc-for>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":640,"height":620}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { t: 0, nSync: true, nSpeed: 0.5, nLen: 1, cSync: true, cFree: 0.3, cPick: 6 };
+    this.ticks = 0; // free static: how many times it has changed
+    this.scroll = 0; // the colours: how far round they have gone
+    this.last = 0;
+    this.press = '';
+  }
+  // Bars to once through the palette and back, for each block: one way to
+  // the left of still, the other to the right, faster toward the ends.
+  both() {
+    return [-1, -2, -4, -8, 0, 8, 4, 2, 1];
+  }
+  componentDidMount() {
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const tick = () => {
+      const now = performance.now();
+      const dt = this.last ? Math.min(0.1, (now - this.last) / 1000) : 0;
+      this.last = now;
+      const s = this.state;
+      // (Each carries on from where it is when its speed changes.)
+      this.ticks += dt * 30 * s.nSpeed * s.nSpeed;
+      const bars = this.both()[s.cPick];
+      this.scroll += dt * (s.cSync ? (bars ? 1 / (bars * 2) : 0) : s.cFree * 0.5);
+      this.setState({ t: now });
+      this.raf = requestAnimationFrame(tick);
+    };
+    this.raf = requestAnimationFrame(tick);
+  }
+  componentWillUnmount() {
+    cancelAnimationFrame(this.raf);
+  }
+  renderVals() {
+    const INK = '#7ce3ff';
+    const ON = '#00141c';
+    const LINE = '#2c515d';
+    const s = this.state;
+    const beats = (s.t / 1000) * 2; // 120 BPM
+    const phase = beats - Math.floor(beats);
+    const NAMES = { 4: '1 bar', 2: '2 beats', 1: '1 beat', 0.5: '1/2 beat', 0.25: '1/4 beat' };
+    const TICKS = [4, 2, 1, 0.5, 0.25]; // beats between changes, slowest first
+    const BOTH = this.both();
+    const bars = (n) => Math.abs(n) + (Math.abs(n) === 1 ? ' bar' : ' bars');
+    const at = (e) => {
+      const r = e.currentTarget.getBoundingClientRect();
+      return Math.min(0.9999, Math.max(0, (e.clientX - r.left) / r.width));
+    };
+    const sync = (on) => 'display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 24px; padding: 0; flex-shrink: 0; border: 1px solid ' + INK + '; background: ' + (on ? INK : 'transparent') + '; color: ' + (on ? ON : INK);
+    const hold = (name, fn) => ({
+      down: (e) => {
+        if (e.currentTarget.setPointerCapture) e.currentTarget.setPointerCapture(e.pointerId);
+        this.press = name;
+        fn(e);
+      },
+      move: (e) => {
+        if (this.press === name) fn(e);
+      },
+      up: () => {
+        this.press = '';
+      },
+    });
+    const cells = (n, chosen, still) => Array.from({ length: n }, (x, k) => ({ style: 'flex: 1 1 0; border-left: ' + (k ? '1px solid ' + LINE : '0') + '; background: ' + (k === chosen ? INK : k === still ? '#0b2a35' : 'transparent') }));
+
+    // The static: locked, it changes on the beat (or its half, or its
+    // quarter…), counted from the downbeat; free, it changes as often as
+    // the slider says.
+    const seed = s.nSync ? Math.floor(beats / s.nLen) : Math.floor(this.ticks);
+    const grey = (i) => {
+      const x = Math.sin((i + 1) * 12.9898 + seed * 78.233) * 43758.5453;
+      const v = Math.floor((x - Math.floor(x)) * 4);
+      return ['#02060a', '#0b3a4a', '#2c8fb0', '#7ce3ff'][v];
+    };
+    const setNoise = (e) => {
+      const x = at(e);
+      if (s.nSync) this.setState({ nLen: TICKS[Math.floor(x * TICKS.length)] });
+      else this.setState({ nSpeed: Math.round(x * 100) / 100 });
+    };
+
+    // The colours: a ramp from dark to light, each step coloured by where
+    // it falls in the palette, the whole of it sliding round.
+    const PAL = ['#05000f', '#3b0f70', '#b5367a', '#fb8761', '#fcfdbf'];
+    const colour = (i) => {
+      const p = (i / 32 + this.scroll) * 0.5;
+      const m = Math.abs((p - Math.floor(p)) * 2 - 1);
+      return PAL[Math.min(4, Math.floor(m * 5))];
+    };
+    const now = BOTH[s.cPick];
+    const u = Math.sign(s.cFree) * Math.pow(Math.abs(s.cFree) / 4, 1 / 2.5);
+    const setCycle = (e) => {
+      const x = at(e);
+      if (s.cSync) this.setState({ cPick: Math.floor(x * BOTH.length) });
+      else {
+        const v = x * 2 - 1;
+        this.setState({ cFree: Math.round(Math.sign(v) * Math.pow(Math.abs(v), 2.5) * 4 * 100) / 100 });
+      }
+    };
+    return {
+      tapStyle: 'display: flex; gap: 14px; align-items: center; padding: 5px 10px; border: 2px solid ' + INK + '; background: ' + (phase < 0.21 ? INK : 'transparent') + '; color: ' + (phase < 0.21 ? ON : INK),
+      static: Array.from({ length: 96 }, (x, i) => ({ style: 'background: ' + grey(i) })),
+      ramp: Array.from({ length: 32 }, (x, i) => ({ style: 'background: ' + colour(i) })),
+      noiseRows: [Object.assign({
+        label: 'speed',
+        synced: s.nSync,
+        syncLabel: 'speed: sync to the tempo',
+        toggle: () => this.setState({ nSync: !s.nSync }),
+        syncStyle: sync(s.nSync),
+        barLabel: s.nSync ? 'speed: how often the static changes, in beats, drag' : 'speed, free: drag',
+        fill: s.nSync ? 'display: none' : 'position: absolute; top: 0; bottom: 0; left: 0; background: ' + INK + '; width: ' + (s.nSpeed * 100).toFixed(1) + '%',
+        cells: s.nSync ? cells(TICKS.length, TICKS.indexOf(s.nLen), -1) : [],
+        text: s.nSync ? NAMES[s.nLen] : s.nSpeed.toFixed(2),
+        note: s.nSync ? 'new static every ' + NAMES[s.nLen] + ', on the beat' : s.nSpeed === 0 ? 'free: frozen' : 'free: as fast as the slider says, whatever the tempo',
+      }, hold('noise', setNoise))],
+      thermalRows: [Object.assign({
+        label: 'cycle',
+        synced: s.cSync,
+        syncLabel: 'cycle: sync to the tempo',
+        toggle: () => this.setState({ cSync: !s.cSync }),
+        syncStyle: sync(s.cSync),
+        barLabel: s.cSync ? 'cycle: how many bars to go through the colours and back, drag' : 'cycle, free: drag either way from the middle',
+        fill: s.cSync ? 'display: none' : 'position: absolute; top: 0; bottom: 0; background: ' + INK + '; left: ' + (u < 0 ? 50 + u * 50 : 50).toFixed(2) + '%; width: ' + Math.max(1, Math.abs(u) * 50).toFixed(2) + '%',
+        cells: s.cSync ? cells(BOTH.length, s.cPick, 4) : [],
+        text: !s.cSync ? s.cFree.toFixed(2) : now === 0 ? 'still' : (now > 0 ? '→ ' : '← ') + bars(now),
+        note: !s.cSync ? (s.cFree === 0 ? 'free: still' : 'free: drifting, whatever the tempo') : now === 0 ? 'still' : 'through the colours and back every ' + bars(now),
+      }, hold('cycle', setCycle))],
+    };
+  }
+}
+</script>
+</body>
+</html>
