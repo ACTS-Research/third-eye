@@ -443,8 +443,37 @@ December).** Mock-ups https://claude.ai/artifact/8gRH3Mjywd8Su8zbUFjAH3
   for the length of the fade.
 - **Not seen on the owner's Mac.**
 
-**Tempo sync: the stages** (1, 2 and 3 are built: above; 4 is not
-decided). 3 was:
+**Stage 4 was set aside by the owner (4 December), and what replaces it.**
+Mock-ups G1 to G3 (https://claude.ai/artifact/TUVL43tK6RyXjQggZmqkpj,
+`design/sync4/`) were for a load that waits for the bar and a show that
+plays itself. The owner: "we got a bit ahead of ourselves on this one,
+assuming that we need to automate presets, rather than choosing them
+manually, which is what we should design for now. Maybe later we have
+some kind of automated show." **Nothing of G1 to G3 is to be built.**
+Design for presets chosen by hand. What they asked to have reviewed: "a
+variable delay on exit and entry for each preset, a fade in bar (like
+your countdown bar, but moving the other direction), what else."
+
+- **How a load works today** (`pipeline.js`, `setChain`): one fade time,
+  the incoming preset's; both chains run and are mixed in a straight line
+  (`mix(B, A, uFade)`). A second load while a fade is running drops the
+  scene that was leaving and makes the half-arrived one the outgoing at
+  full strength: from the code, the picture should jump (not looked at
+  on screen).
+- **Advised to the owner the same day** (not decided, nothing built): the
+  lighting desk's cue, per preset: an exit (delay, then time) and an
+  entry (delay, then time); A to B uses A's exit and B's entry; the
+  incoming laid over the outgoing, so the two can cross, dip to black or
+  overlap without going brighter than either; seconds or beats (the
+  metronome, already built), with "wait for the bar" as a kind of entry
+  delay, which is where G1 goes. Bars on the tiles: the incoming fills,
+  the outgoing drains. And: a load during a fade starting from what is on
+  the screen; finish now, and back; the fade ridden by hand on a knob;
+  the incoming running unseen during its delay, so feedback has built
+  when it appears.
+
+**Tempo sync: the stages** (1, 2 and 3 are built: above; 4 was set aside:
+see the paragraph before this one). 3 was:
 the effects that move by themselves (Kaleidoscope spin, Thermal colour
 cycle, Displacement and Noise speed): their motion has to come from the
 beat in the shader, not from seconds. 4, new behaviours and their own
