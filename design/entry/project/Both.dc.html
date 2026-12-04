@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>E2 How a preset comes in, and how it leaves</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@500;700;800&amp;family=JetBrains+Mono:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#02060a}
+button,input{font-family:'JetBrains Mono',monospace}
+button{cursor:pointer}
+</style>
+</helmet>
+<div style="width: 980px; height: 620px; position: relative; overflow: hidden; background: #02060a; color: #7ce3ff; font-family: 'JetBrains Mono', monospace; font-size: 13px; box-sizing: border-box; padding: 20px; display: flex; flex-direction: column; gap: 12px">
+  <div style="display: flex; gap: 14px; height: 150px; flex-shrink: 0">
+    <div style="position: relative; flex-grow: 1; border: 1px solid #2c515d; overflow: hidden; background: #000" role="img" aria-label="The picture">
+      <span aria-hidden="true" style="{{pictureStyle}}"></span>
+      <span style="position: absolute; left: 10px; bottom: 8px; padding: 2px 6px; background: #02060a; font-size: 12px; letter-spacing: 0.08em">{{pictureLine}}</span>
+    </div>
+    <div style="width: 230px; flex-shrink: 0; display: flex; flex-direction: column; justify-content: space-between">
+      <div style="display: flex; align-items: center; gap: 8px">
+        <button style="{{tapStyle}}"><span>T</span><b style="font: 700 18px/1 'Big Shoulders Display', sans-serif">TAP</b></button>
+        <span style="border: 1px solid #2c515d; padding: 5px 8px">120</span>
+        <span>BPM</span>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 4px">
+        <label for="hand-knob" style="font-size: 12px; color: #64b7ce">A knob on the controller, mapped to the fade</label>
+        <input id="hand-knob" type="range" min="0" max="100" value="{{knobValue}}" onChange="{{knob}}" style="width: 100%; accent-color: #7ce3ff">
+      </div>
+    </div>
+  </div>
+  <div style="border: 1px solid #7ce3ff; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px">
+    <div style="display: flex; align-items: center; gap: 8px">
+      <span style="letter-spacing: 0.1em; width: 150px">ENTRY AND EXIT OF</span>
+      <sc-for list="{{picks}}" as="p" hint-placeholder-count="5">
+        <button onClick="{{p.pick}}" aria-pressed="{{p.on}}" style="{{p.style}}">{{p.label}}</button>
+      </sc-for>
+    </div>
+    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap">
+      <span style="letter-spacing: 0.1em; width: 150px; color: #64b7ce">COMING IN</span>
+      <button onClick="{{inWait}}" title="How long it waits before it starts to come in. Click to change." style="{{chipStyle}}">{{inWaitText}}</button>
+      <button onClick="{{inFade}}" title="How long it takes to come in. Click to change." style="{{chipStyle}}">{{inFadeText}}</button>
+      <button onClick="{{inCurve}}" title="Straight, or eased at both ends. Click to change." style="{{chipStyle}}">{{inCurveText}}</button>
+      <button onClick="{{inStyle}}" title="Across the picture that is there, or through black. Click to change." style="{{styleChip}}">{{inStyleText}}</button>
+    </div>
+    <div style="{{exitRow}}">
+      <span style="letter-spacing: 0.1em; width: 150px; color: #64b7ce">LEAVING</span>
+      <button onClick="{{outWait}}" title="How long it stays before it starts to leave. Click to change." style="{{chipStyle}}">{{outWaitText}}</button>
+      <button onClick="{{outFade}}" title="How long it takes to leave. Click to change." style="{{chipStyle}}">{{outFadeText}}</button>
+    </div>
+  </div>
+  <div style="border-top: 1px solid #2c515d; padding-top: 12px; display: flex; flex-direction: column; gap: 10px">
+    <div style="display: flex; align-items: center; gap: 8px">
+      <button aria-pressed="true" style="padding: 7px 12px; border: 1px solid #7ce3ff; background: #7ce3ff; color: #00141c; font-weight: 700; letter-spacing: 0.08em">MY SHOW</button>
+      <button onClick="{{prev}}" style="padding: 7px 12px; border: 1px solid #2c515d; background: transparent; color: #7ce3ff; letter-spacing: 0.08em">[ PREV</button>
+      <button onClick="{{next}}" style="padding: 7px 12px; border: 1px solid #2c515d; background: transparent; color: #7ce3ff; letter-spacing: 0.08em">NEXT ]</button>
+      <button onClick="{{back}}" title="Back to the preset you just left, at the same pace" style="padding: 7px 12px; border: 1px solid #7ce3ff; background: transparent; color: #7ce3ff; letter-spacing: 0.08em">BACK</button>
+      <button onClick="{{toggleHand}}" aria-pressed="{{hand}}" title="By hand: a click chooses what comes next, and the bar or the knob brings it in" style="{{handStyle}}">BY HAND</button>
+      <button onPointerDown="{{barDown}}" onPointerMove="{{barMove}}" onPointerUp="{{barUp}}" aria-label="The fade, by hand: drag from one end to the other" style="{{barStyle}}">
+        <span aria-hidden="true" style="{{barFill}}"></span>
+      </button>
+      <span role="status" style="margin-left: auto; text-align: right; font-size: 12px; color: #64b7ce">{{status}}</span>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px">
+      <sc-for list="{{tiles}}" as="s" hint-placeholder-count="5">
+        <div style="{{s.box}}">
+          <button onClick="{{s.load}}" aria-label="{{s.label}}" style="position: absolute; inset: 0; border: 0; background: transparent; color: inherit; text-align: left; padding: 8px 10px; display: flex; flex-direction: column; justify-content: space-between">
+            <b style="font: 800 30px/1 'Big Shoulders Display', sans-serif">{{s.n}}</b>
+            <span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 10px; letter-spacing: 0.1em; min-height: 12px">{{s.tag}}</span><span style="font-size: 12px; letter-spacing: 0.08em">{{s.name}}</span><span style="font-size: 10px; opacity: 0.8">{{s.says}}</span></span>
+          </button>
+          <span aria-hidden="true" style="{{s.bar}}"></span>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":980,"height":620}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    // 'entry': each preset says how it comes in.
+    // 'both': each also says how it leaves.
+    this.variant = 'both';
+    const both = this.variant === 'both';
+    this.state = {
+      t: 0,
+      zero: 0,
+      picked: 1, // whose settings are shown
+      // wait and fade are places in WAITS and FADES (below); xFade 0 is
+      // "stays until it is covered".
+      sets: [
+        { wait: 0, fade: 2, eased: false, black: false, xWait: 0, xFade: 0 },
+        { wait: 4, fade: 4, eased: false, black: false, xWait: 0, xFade: 0 },
+        { wait: 0, fade: 3, eased: true, black: false, xWait: 0, xFade: both ? 2 : 0 },
+        { wait: 0, fade: 0, eased: false, black: false, xWait: 0, xFade: 0 },
+        { wait: both ? 2 : 0, fade: 2, eased: false, black: !both, xWait: 0, xFade: 0 },
+      ],
+      target: 0, // the preset on its way in, or in
+      left: 0, // the one it came from
+      base: [11, 58, 74], // what was on the screen when this load began
+      t0: 0,
+      plan: null, // the times of the load under way, in seconds
+      done: true,
+      hand: false,
+      cue: null, // by hand: what comes next
+      p: 0, // where the bar is, 0..1
+      home: 0, // where the bar was when what comes next was chosen
+      far: 1, // the end it then has to reach
+    };
+    this.press = false;
+  }
+  componentDidMount() {
+    const now = performance.now();
+    this.setState({ zero: now, t: now });
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const tick = () => {
+      const t = performance.now();
+      const s = this.state;
+      if (!s.done && this.levels(t).b >= 1) this.setState({ done: true, base: this.colours()[s.target], t });
+      else this.setState({ t });
+      this.raf = requestAnimationFrame(tick);
+    };
+    this.raf = requestAnimationFrame(tick);
+  }
+  componentWillUnmount() {
+    cancelAnimationFrame(this.raf);
+  }
+  names() {
+    return ['CLEAN', 'KALEIDO', 'THERMAL TRAILS', 'TUNNEL', 'SLIT-SCAN'];
+  }
+  colours() {
+    return [[11, 58, 74], [44, 143, 176], [181, 54, 122], [71, 19, 107], [255, 154, 61]];
+  }
+  waits() {
+    return [['no wait', 0], ['wait 1 s', 1], ['wait 2 s', 2], ['wait for the beat', 'beat'], ['wait for the bar', 'bar']];
+  }
+  fades() {
+    return [['cut', 0], ['fade 1 s', 1], ['fade 2 s', 2], ['fade 4 s', 4], ['fade 1 bar', 2], ['fade 2 bars', 4]];
+  }
+  outs() {
+    return [['stays until covered', null], ['goes at once', 0], ['goes over 1 s', 1], ['goes over 2 s', 2], ['goes over 4 s', 4]];
+  }
+  // How much of the old picture is left (a) and of the new one is in (b),
+  // and how far through its wait the new one is.
+  levels(t) {
+    const s = this.state;
+    const pl = s.plan;
+    if (s.done || !pl) return { a: 0, b: 1, waiting: 0 };
+    const at = (t - s.t0) / 1000;
+    const ease = (x) => (pl.eased ? x * x * (3 - 2 * x) : x);
+    const ramp = (from, len) => (len > 0 ? Math.min(1, Math.max(0, (at - from) / len)) : at >= from ? 1 : 0);
+    let a = 1;
+    let b;
+    if (pl.black) {
+      // Through black: the old one out over the first half, the new one in over the second.
+      a = 1 - ramp(pl.wait, pl.fade / 2);
+      b = ease(ramp(pl.wait + pl.fade / 2, pl.fade / 2));
+    } else {
+      b = ease(ramp(pl.wait, pl.fade));
+      if (pl.xFade !== null) a = 1 - ramp(pl.xWait, pl.xFade);
+    }
+    return { a, b, waiting: pl.wait > 0 && at < pl.wait ? 1 - at / pl.wait : 0 };
+  }
+  // By hand: how far the bar has gone from where it was to the far end.
+  manual() {
+    const s = this.state;
+    if (!s.hand || s.cue === null || s.far === s.home) return 0;
+    return Math.min(1, Math.max(0, (s.p - s.home) / (s.far - s.home)));
+  }
+  // The colour on the screen: the new one laid over what is left of the old.
+  screen(t) {
+    const s = this.state;
+    const to = this.colours()[s.target];
+    if (s.hand && s.cue !== null) {
+      const m = this.manual();
+      const c = this.colours()[s.cue];
+      return s.base.map((v, k) => v * (1 - m) + c[k] * m);
+    }
+    const { a, b } = this.levels(t);
+    return s.base.map((v, k) => v * a * (1 - b) + to[k] * b);
+  }
+  // Loads preset i, from whatever is on the screen now.
+  go(i, plan) {
+    const s = this.state;
+    const t = performance.now();
+    const set = s.sets[i];
+    const beats = (t - s.zero) / 500;
+    const wait = this.waits()[set.wait][1];
+    const secs = wait === 'beat' ? (Math.floor(beats) + 1 - beats) * 0.5 : wait === 'bar' ? ((Math.floor(beats / 4) + 1) * 4 - beats) * 0.5 : wait;
+    const out = s.sets[s.target];
+    const made = plan || {
+      wait: secs,
+      fade: this.fades()[set.fade][1],
+      eased: set.eased,
+      black: this.variant === 'entry' && set.black,
+      xWait: this.variant === 'both' ? [0, 1, 2][out.xWait] : 0,
+      xFade: this.variant === 'both' ? this.outs()[out.xFade][1] : null,
+    };
+    this.setState({ base: this.screen(t), left: s.target, target: i, t0: t, plan: made, done: false, cue: null, t });
+  }
+  // A tile, Next or Prev.
+  ask(i) {
+    const s = this.state;
+    // (By hand: the bar goes from wherever it is to its farther end.)
+    if (s.hand) return this.setState({ cue: i === s.target ? null : i, home: s.p, far: s.p > 0.5 ? 0 : 1 });
+    // (The one on its way in, clicked again: it is finished at once.)
+    if (i === s.target && !s.done) return this.setState({ done: true, base: this.colours()[i] });
+    if (i !== s.target) this.go(i);
+  }
+  // The bar or the knob moved, by hand.
+  ride(p) {
+    const s = this.state;
+    if (!s.hand || s.cue === null || s.far === s.home) return this.setState({ p });
+    const m = (p - s.home) / (s.far - s.home);
+    if (m >= 0.995) return this.setState({ p, left: s.target, target: s.cue, base: this.colours()[s.cue], cue: null, done: true });
+    this.setState({ p });
+  }
+  renderVals() {
+    const INK = '#7ce3ff';
+    const ON = '#00141c';
+    const LINE = '#2c515d';
+    const s = this.state;
+    const both = this.variant === 'both';
+    const NAMES = this.names();
+    const WAITS = this.waits();
+    const FADES = this.fades();
+    const OUTS = this.outs();
+    const phase = ((s.t - s.zero) / 500) % 1;
+    const lv = this.levels(s.t);
+    const col = this.screen(s.t).map((v) => Math.round(v));
+    const manual = this.manual();
+    const set = s.sets[s.picked];
+    const edit = (patch) => this.setState({ sets: s.sets.map((x, k) => (k === s.picked ? Object.assign({}, x, patch) : x)) });
+    const chip = 'padding: 6px 10px; border: 1px solid ' + INK + '; background: transparent; color: ' + INK + '; font-size: 12px';
+    const says = (x) => (FADES[x.fade][1] === 0 ? 'cut' : FADES[x.fade][0].replace('fade ', '')) + (WAITS[x.wait][1] ? ', after ' + WAITS[x.wait][0].replace('wait ', '').replace('for ', '') : '') + (!both && x.black ? ', through black' : '');
+    const at = (e) => {
+      const r = e.currentTarget.getBoundingClientRect();
+      return Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+    };
+    let status = 'Click a preset';
+    if (s.hand) status = s.cue === null ? 'By hand: click the preset to bring in' : NAMES[s.cue] + ' by hand · ' + Math.round(manual * 100) + '%';
+    else if (!s.done && lv.waiting > 0) status = NAMES[s.target] + ' in ' + ((s.plan.wait * lv.waiting)).toFixed(1) + ' s · click it again to bring it in now';
+    else if (!s.done) status = NAMES[s.target] + ' coming in · ' + Math.round(lv.b * 100) + '% · click it again to finish';
+    return {
+      hand: s.hand,
+      tapStyle: 'display: flex; gap: 14px; align-items: center; padding: 5px 10px; border: 2px solid ' + INK + '; background: ' + (phase < 0.21 ? INK : 'transparent') + '; color: ' + (phase < 0.21 ? ON : INK),
+      pictureStyle: 'position: absolute; inset: 0; background: rgb(' + col.join(',') + ')',
+      pictureLine: s.hand && s.cue !== null ? (s.target + 1) + ' ' + NAMES[s.target] + ' → ' + (s.cue + 1) + ' ' + NAMES[s.cue] : !s.done ? (s.left + 1) + ' ' + NAMES[s.left] + ' → ' + (s.target + 1) + ' ' + NAMES[s.target] : (s.target + 1) + ' ' + NAMES[s.target],
+      knobValue: Math.round(s.p * 100),
+      knob: (e) => this.ride(Number(e.target.value) / 100),
+      picks: NAMES.map((n, k) => ({ label: (k + 1) + ' ' + n, on: k === s.picked, pick: () => this.setState({ picked: k }), style: 'padding: 5px 8px; font-size: 11px; letter-spacing: 0.06em; border: 1px solid ' + (k === s.picked ? INK : LINE) + '; background: ' + (k === s.picked ? INK : 'transparent') + '; color: ' + (k === s.picked ? ON : INK) + (k === s.picked ? '; font-weight: 700' : '') })),
+      chipStyle: chip,
+      inWait: () => edit({ wait: (set.wait + 1) % WAITS.length }),
+      inWaitText: WAITS[set.wait][0],
+      inFade: () => edit({ fade: (set.fade + 1) % FADES.length }),
+      inFadeText: FADES[set.fade][0],
+      inCurve: () => edit({ eased: !set.eased }),
+      inCurveText: set.eased ? 'eased' : 'straight',
+      inStyle: () => edit({ black: !set.black }),
+      inStyleText: set.black ? 'through black' : 'across',
+      styleChip: both ? 'display: none' : chip,
+      exitRow: both ? 'display: flex; align-items: center; gap: 8px; flex-wrap: wrap' : 'display: none',
+      outWait: () => edit({ xWait: (set.xWait + 1) % 3 }),
+      outWaitText: ['no wait', 'wait 1 s', 'wait 2 s'][set.xWait],
+      outFade: () => edit({ xFade: (set.xFade + 1) % OUTS.length }),
+      outFadeText: OUTS[set.xFade][0],
+      prev: () => this.ask(Math.max(0, s.target - 1)),
+      next: () => this.ask(Math.min(NAMES.length - 1, s.target + 1)),
+      // Back: to the one just left, as fast as this one was coming.
+      back: () => {
+        if (s.hand || s.left === s.target) return;
+        this.go(s.left, { wait: 0, fade: s.plan ? Math.max(0.3, s.plan.fade) : 1, eased: !!(s.plan && s.plan.eased), black: false, xWait: 0, xFade: null });
+      },
+      toggleHand: () => this.setState({ hand: !s.hand, cue: null, done: true, base: s.done ? s.base : this.colours()[s.target] }),
+      handStyle: 'padding: 7px 12px; letter-spacing: 0.08em; border: 1px solid ' + INK + '; background: ' + (s.hand ? INK : 'transparent') + '; color: ' + (s.hand ? ON : INK) + (s.hand ? '; font-weight: 700' : ''),
+      barStyle: 'position: relative; width: 170px; height: 30px; padding: 0; border: 1px solid ' + (s.hand ? INK : LINE) + '; background: transparent; touch-action: none; overflow: hidden; cursor: ew-resize' + (s.hand ? '' : '; opacity: 0.5'),
+      barFill: 'position: absolute; top: 0; bottom: 0; width: 8px; margin-left: -4px; background: ' + INK + '; left: ' + (4 + s.p * (170 - 10)).toFixed(1) + 'px',
+      barDown: (e) => {
+        if (e.currentTarget.setPointerCapture) e.currentTarget.setPointerCapture(e.pointerId);
+        this.press = true;
+        this.ride(at(e));
+      },
+      barMove: (e) => {
+        if (this.press) this.ride(at(e));
+      },
+      barUp: () => {
+        this.press = false;
+      },
+      status,
+      tiles: NAMES.map((name, i) => {
+        const coming = !s.hand && !s.done && i === s.target;
+        const going = !s.hand && !s.done && i === s.left && i !== s.target;
+        const cued = s.hand && s.cue === i;
+        const live = i === s.target && (s.done || s.hand);
+        // The bar on a tile: the one coming in fills (hollow while it
+        // waits), the one leaving drains.
+        let bar = 'display: none';
+        const solid = (share, colour) => 'position: absolute; left: 0; bottom: 0; height: 6px; width: ' + (share * 100).toFixed(1) + '%; background: ' + colour;
+        if (coming && lv.waiting > 0) bar = 'position: absolute; left: 0; bottom: 0; height: 6px; box-sizing: border-box; border: 1px solid ' + INK + '; width: ' + (lv.waiting * 100).toFixed(1) + '%';
+        else if (coming) bar = solid(lv.b, INK);
+        else if (going) bar = solid(lv.a * (1 - lv.b), INK);
+        else if (cued) bar = solid(manual, INK);
+        else if (live && s.hand && s.cue !== null) bar = solid(1 - manual, ON);
+        return {
+          n: i + 1,
+          name,
+          label: 'Load ' + (i + 1) + ', ' + name,
+          says: says(s.sets[i]),
+          tag: coming ? (lv.waiting > 0 ? 'WAITING' : 'COMING IN') : going ? 'LEAVING' : cued ? 'NEXT' : '',
+          box: 'position: relative; height: 112px; box-sizing: border-box; border: ' + (coming || cued ? '2px dashed ' + INK : '1px solid ' + (live || going ? INK : LINE)) + '; background: ' + (live ? INK : 'transparent') + '; color: ' + (live ? ON : INK),
+          load: () => this.ask(i),
+          bar,
+        };
+      }),
+    };
+  }
+}
+</script>
+</body>
+</html>

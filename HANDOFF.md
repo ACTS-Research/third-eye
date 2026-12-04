@@ -471,6 +471,20 @@ your countdown bar, but moving the other direction), what else."
   the screen; finish now, and back; the fade ridden by hand on a knob;
   the incoming running unseen during its delay, so feedback has built
   when it appears.
+- **The owner's answer (4 December):** "exit travels with the preset, 1
+  to 5", then: "do we need exit if we have entry, or do we need both? I
+  think Madmapper just has entry? Unsure - advise." **A correction to
+  what was advised above:** with the incoming laid over the outgoing, an
+  exit can only do one thing, darken the old picture before the new one
+  has covered it (a dip to black). The "lingers, then leaves" case told
+  to the owner does not exist: once the new one is fully in, the old is
+  hidden whatever its exit says. So advised: **entry only** (wait, fade,
+  curve) with "through black" as a choice on the entry, and no exit.
+  MadMapper's own pages on this were not found; a user's account says a
+  fade time can be put on its scenes and cues, which fits "entry only"
+  but is not confirmed. Mock-ups
+  https://claude.ai/artifact/Xyjk4Ji4iZb7oYegMKSeG1 (`design/entry/`): E1
+  entry only, E2 entry and exit. **Not chosen yet: nothing built.**
 
 **Tempo sync: the stages** (1, 2 and 3 are built: above; 4 was set aside:
 see the paragraph before this one). 3 was:
