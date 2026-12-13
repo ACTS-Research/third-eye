@@ -1,6 +1,422 @@
 # Handoff
 
-## 2026-11-28 (end of the seventh session, 24 to 28 November)
+## 2026-12-12 (end of the eighth session, 28 November to 12 December)
+
+Written Saturday 12 December 2026, 23:52 UTC, by the session that did the
+work. The three items the owner reads first, then ten sections for the
+session that picks this up. Everything under the older dated headings
+below is still the technical record; where it disagrees with this block,
+this block is newer.
+
+**Where things stand.** Everything built this session is live from `main`:
+MIDI controls and a tempo per show, MIDI clock in and out (it follows
+Ableton Live), fade to black on the Blackout tile and a knob, and tempo
+sync in three stages (LFOs; fades, Blink and Time's reach; the sliders
+that move by themselves). How a preset comes in when chosen by hand is
+designed and chosen (E1) and not built.
+
+**Next step.** Bring you two mock-ups of the Edit screen's row for a
+preset's entry, then build E1.
+
+**Decisions only you can make.**
+
+- By hand: say whether the bar that carries a fade belongs on the strip,
+  or only on a knob.
+- A preset's entry row on the Edit screen: all four settings in the row,
+  or wait and fade in the row with curve and across / through black
+  behind More. (Mock-ups are the next session's first job.)
+- With Live open: say whether the tempo figure sits still, whether the
+  picture joins on Live's first beat, whether it is early or late against
+  the sound (Offset in Setup, or Sync Delay in Live), and how it behaves
+  from mid-song and with a loop on.
+- Try tempo sync on the Mac: an LFO's Sync and its waveform (Edit →
+  Modulation, and LFOs); the metronome on a preset's fade, Blink and
+  Time's reach; Kaleidoscope's spin and Thermal's cycle. Move spin slowly
+  with Sync off and say whether it speeds up smoothly or jumps.
+- Turn a knob mapped to Blackout from top to bottom several times: it
+  should never blink. (The cause was fixed on a reading of the code, not
+  confirmed on your Mac.)
+- Say whether a stopped clock's held tempo should be kept through a
+  reload, and when the output window is opened or closed (it is
+  forgotten now).
+- The Tap tile is as it was. L1 (four bars along its foot) is kept as an
+  option: say if you want it.
+- Reload the phone page: the strip at the right should read ZOOM.
+- Still open from before: the phone's sound as a control signal (Send
+  sound on the phone, then iPhone as the audio input); MIDI clock Send on
+  a real device; the mix knob.
+- Carried over from 28 November, unchanged: Chrome for the control page;
+  the starting screen's code and openings on the real devices; pairing on
+  campus Wi-Fi; a Motion source on a slider and Gravity with the phone
+  rolled; Scan at 300 lines and Time at 8 s on your Mac; Setup → Preset
+  library → Bring back deleted factory presets, and Show backup → Choose
+  a backup folder once; the keys B, Delete and Space; the side session's
+  report on a desktop macOS version; Blink's 1% cut-off; the Kaleido
+  preset's colour cycling; step 5 of the signal loss plan; what the
+  picture does when a phone drops; and the smaller ones (a network line
+  in Before the show, the Parameters bars' width, two phones on the
+  hotspot, a Mix B added by dragging saved into the preset, Pair without
+  internet for the second phone, MP4 once in Setup → Recordings, the
+  phone's Quality menu, when to try depth).
+
+### 1. Where we are
+
+Third Eye Cam is a live-video instrument in the browser: an iPhone's
+camera goes over WebRTC into a WebGL2 effects chain on a Mac in Chrome. A
+static Vite site of three pages (`/control`, `/output`, `/phone`), no
+framework, deployed from `main` to GitHub Pages. The owner is a professor
+of new media and performance art who performs with it and does not use a
+terminal. This session set out to give each show its own MIDI controls,
+and went on, at the owner's asking, through a show's own tempo, MIDI
+clock, a test of the phone's sound, an AKAI LPD8, fade to black, tempo
+sync everywhere a time is set, and the design of how a preset comes in.
+
+### 2. Current state (verified)
+
+Checked at the time of writing, not from memory:
+
+- **Branch.** `main` is the default branch and the one that deploys. Work
+  is done on `claude/kind-keller-owhk19` and squashed onto `main` (see
+  Gotchas). After this wrap-up the two are level. Nothing stashed,
+  nothing uncommitted.
+- **The last change to the app's code is `68eee4f`** ("Tempo sync on the
+  sliders that move the picture by themselves", 2 December). Everything
+  after it on `main` is words, mock-up sources and a screenshot.
+- **Build:** `npx vite build` passes (12 December).
+- **Ten suites run on 12 December, one at a time, all passing:** `clock`
+  51 checks, `smoke` 39, `sync-moves` 31, `sync-times` 43, `lfo-sync` 37,
+  `midi-clock` 49, `midi-show` 76, `phone-screen` 38, `control-ui` 65,
+  `layout` 43. The other 25 were not run again today.
+- **The last full run** (all 35 suites, 2 December, on what became
+  `68eee4f`): 34 passed. `modulation` failed, as it does on every commit
+  in this sandbox (the phone's sensor channel never opens: "sensor
+  channel is unordered with no retransmits … state: connecting").
+- **Deploys:** every push to `main` this session was followed by a
+  successful "Build and deploy to GitHub Pages" run, checked each time.
+- **Seen by the owner on real hardware:** MIDI controls mapped by hand on
+  an LPD8 mk2 ("it works"); the app following Live's clock at 77 through
+  IAC Driver Bus 1 and holding the tempo when Live stops (two
+  screenshots).
+- **Not seen on real hardware, any of it:** tempo sync stages 1 to 3, the
+  LFO's waveform, the knob fix on Blackout, ZOOM on the phone, the T on
+  the Tap tile, MIDI clock Send, the phone's sound test, the mix knob.
+- **Did not work for the owner:** MIDI map → Set up → Standard layout,
+  on their LPD8 mk2 (see Dead ends).
+- **Half-finished:** nothing in the code. E1 is chosen and unbuilt.
+- **Believed, not verified:**
+  - A second preset chosen while a fade is running makes the picture
+    jump. From `setChain` in `pipeline.js` (`this.prev?.dispose();
+    this.prev = this.cur`); never looked at on screen.
+  - Before `68eee4f`, moving spin or cycle made the picture jump. From
+    the old `uTime * spin`; never looked at. So the owner has not been
+    shown a before and after.
+  - The flashing Blackout tile was a knob bound to both `fade` and
+    `blackout`. Reproduced in a test, not seen in the owner's mappings.
+  - MadMapper has an entry time only. A user's account, not its manual.
+  - Live sends Song Position then Continue from mid-song and at a loop's
+    turn. From its manual and forum; only play and stop from the top
+    have been seen.
+
+### 3. Decisions made
+
+Only what is settled. The technical sections further down have the detail.
+
+- **Each show has its own MIDI controls and its own tempo.** A show is a
+  piece; its controller layout and pace go with it.
+- **Only `/control` writes the shows' storage.** A busy window's copy of
+  `localStorage` can be seconds out of date and wiped a new show once.
+- **MIDI clock: Off, Follow or Send, one choice (K1).** Following, a
+  stopped clock's tempo is held and a tap takes over. Live sends pulses
+  only while it plays; stopping it must not change the picture's pace.
+- **Blackout tile: a click cuts, a vertical drag fades; a knob on it is
+  the fade and a pad the cut; a control is never both.** The word stays
+  BLACKOUT, it blinks only when cut, no arrow keys. All the owner's words.
+- **LPD8 standard layout: pads are steps 1 to 8 of the live show, knobs 1
+  to 4 are perform faders 1 to 4.** The owner's answers.
+- **Tempo sync is one switch, the metronome, wherever a time or a speed is
+  set.** Chosen: S1 and the LFOs tab to match; D1 (a waveform) for LFOs
+  and D2 (a meter of what reaches the slider) for other sources; R1 (one
+  block lit) for a rate; I1 (the metronome); T1 (a fade's field becomes a
+  menu of lengths); B1 (a bar that fills by length) for lengths of time;
+  M1 (one bar, both ways, still in the middle) for spin and cycle.
+- **Spin and cycle keep the tempo's pace and are not tied to the bar.**
+  So nothing jumps on a tap or when Live restarts.
+- **Sync is never on to begin with, free drift is a look of its own, and
+  the feedback effects are left as they are.** The owner's notes of 2
+  December; Displacement's speed has no Sync for this reason.
+- **The Tap tile stays as it is.** L1 is kept as an option.
+- **The phone's zoom strip says ZOOM at its foot, with no figure.**
+- **The phone's sound is a control signal only, as a test.** Playing it
+  and processing it are sidelined.
+- **Presets are chosen by hand. No automation for now.** "Maybe later we
+  have some kind of automated show."
+- **A preset's transition is its entry only (E1): a wait, a fade, a curve,
+  and across or through black.** With all five extras: a load during a
+  fade starts from what is on the screen; the arriving tile clicked again
+  finishes it; Back; the fade carried by hand; the wait as a warm-up.
+  The tile coming in fills and the one leaving drains.
+- **Work goes on the side branch and is squashed onto `main` when
+  tested.** It keeps the session's stop hook quiet without deploying
+  work in progress.
+
+### 4. Dead ends and rejected approaches
+
+For good, unless it says otherwise.
+
+- **The output window writing a show's tempo** (`keepShowTempo` called
+  from `src/output/main.js`). It read a stale `thirdeye.shows.v1` in a
+  starved page and wrote it back, wiping a show just made. Caught by its
+  own test, never pushed. The engine now marks a tapped tempo `by:
+  'engine'` and `/control` stores it.
+- **Giving a show "what is in use" at start-up.** The session state can
+  be stale then. `settle()` in `preset-model.js` waits until this page
+  hosts, has had a remote `replace`, or the operator has acted.
+- **The standard layout's two gestures on an LPD8 mk2.** "The mapping
+  did not work from your end but I was able to do it on the interface."
+  Cause unknown: the mk2 may not number its pads or knobs upward from
+  the first, or its pads were not sending notes. The owner is content
+  mapping by hand. Worth revisiting only if they ask.
+- **A knob as both the fade and the cut.** It threw the cut each time it
+  rose through half. `oneJobOnBlackout` in `state.js` forbids it.
+- **Arrow keys for the fade; the word changing to BLACK; a fade bar under
+  the tile (F2) or down its side (F3); a timed fade on a click.** All
+  declined by the owner.
+- **The synced bar filled up to the chosen length, for a rate.** More
+  blocks lit for a shorter time read backward. One block lit (R1). A
+  length of time does fill (B1): there both modes are lengths.
+- **A row of lengths as buttons (S2); a summary line that opens (S3);
+  notes or circling arrows for the sync icon (I2, I3); a fade typed in
+  beats (T2).** Not chosen.
+- **Nine blocks inside a parameter's row.** A few pixels each beside the
+  Fader and Mod buttons. A speed's row of lengths goes under the row
+  (`stepsOutside`); a length of time's (five blocks) stays inline with
+  the metronome alone (`tight`).
+- **Locking spin to the bar** so a turn begins on bar one. Declined: it
+  jumps on a tap.
+- **Sync for Displacement's speed.** A drift has no cycle for a bar to
+  mean.
+- **Ableton Link.** A web page cannot join it. A small helper app on the
+  Mac could, if it is ever missed.
+- **Plus and minus, a handle, or a self-demonstration at the start, for
+  the zoom strip (Z2 to Z4); the figure at its top.** Not chosen.
+- **The whole word, the frame, or one lamp blinking on the Tap tile (P1
+  to P3), and five other lamp layouts (L2 to L6).** Not chosen; nothing
+  built.
+- **Stage 4: a load that waits for the bar (G1), a show that plays
+  itself (G2, G3).** Set aside: "we got a bit ahead of ourselves …
+  assuming that we need to automate presets". Might return later as "some
+  kind of automated show". "Wait for the bar" survives as one choice of
+  an entry's wait.
+- **An exit for each preset (E2).** With the new picture laid over the
+  old, an exit can only darken the old before the new has covered it.
+  **I told the owner an exit could make the old one "linger, then
+  leave", and that was wrong;** corrected to them on 4 December. Through
+  black is a choice on the entry instead.
+- **"The curve: straight, as now."** Also wrong, found while writing
+  this: today's crossfade is already eased (`uFade` is `fadeT * fadeT *
+  (3 - 2 * fadeT)` in `pipeline.js`). So the new choice to add is
+  *straight*, and eased is what a preset has today. Not yet told to the
+  owner in those words.
+- **In tests:** reading a value once where the page may be starved (wait
+  for it with `settle`); catching a half-second fade in flight (record
+  what `pipeline.setChain` was asked for); `outputStats` on the edit
+  screen (it read black there; use `inst.ranAt` and
+  `engine.renderErrorLogged`); `import('/src/…')` inside the built page
+  (import in node); measuring a wrapped value over longer than half its
+  wrap; two suites at once, or a build during a run (port 4173).
+- **`git stash` to compare against the commit before.** A worktree
+  (`git worktree add <scratch>/base main`, link `node_modules`, copy
+  `public/models`, build there) leaves the tree alone.
+- **A menu inside the step's pop-up.** Its list was put on `<body>`,
+  which a modal `<dialog>` makes unclickable. `menu()` now puts the list
+  in the open dialog.
+- **Looking things up:** MadMapper's own pages on a scene's fade, and
+  whether Live sends pulses while stopped, were not found by searching.
+  The owner's own try answered the second: it stops.
+
+### 5. Open questions
+
+- **Where the four entry settings sit on the Edit screen** (in the row,
+  or two behind More). The mock-up used a stand-in box.
+- **By hand: a bar on the strip, or a knob only.** Asked, not answered.
+- **What a step may override:** today a step has its own fade. All four
+  of the entry, or the fade alone?
+- **The default entry** (Setup → Preset library): all four, or wait and
+  fade?
+- **Through black:** the mock-up gives the old picture the first half of
+  the fade and the new one the second. Not discussed.
+- **Back:** the mock-up returns at the pace of the fade just made, with
+  no wait. Not discussed.
+- **"Wait for the bar"** counts from the downbeat (a tap, or Live's
+  Start or Song Position). The bar is 4/4 everywhere; a clock carries no
+  time signature.
+- **How the tiles learn how far a fade has got.** The engine knows; the
+  control page does not. The `sources` message (15 a second) already
+  carries `lfos`; a fade's progress could ride there or in the status.
+- **Hunches, not pursued:**
+  - "A load starts from what is on the screen" needs the blend kept as
+    the thing faded from: a third runner, or the current output copied
+    into a target and held still. The second is cheaper but freezes the
+    old picture.
+  - The warm-up is nearly free: the incoming chain already renders
+    during a fade, so a wait is the same thing at no mix.
+  - `sync` in a spec could go on more sliders. The feedback effects'
+    amounts are per frame, so their pace depends on the frame rate; per
+    second would be a different change.
+  - The LFO's waveform could be a trace of the last seconds for every
+    source, where sources that are not LFOs now have a meter.
+  - A scene fading out keeps the speeds it had, and a slider locked to
+    the beat holds still for the length of the fade (`resolve` is null
+    for it). Not seen to matter.
+  - Why `modulation` never passes here, and why `keep-paired`, `phone`,
+    `offline` and `midi-audio` come and go, is put down to the sandbox
+    and never run to ground.
+
+### 6. Suggested next steps
+
+1. Mock the Edit screen's row for a preset's entry, both ways, with the
+   step's pop-up, and ask again about the bar for By hand. Say then that
+   today's fade is eased, so the choice being added is straight.
+2. Tell the owner the approach in a few lines and wait for go. Then
+   build E1 in this order, each testable alone:
+   - the mid-fade load from what is on the screen (worth having by
+     itself);
+   - the entry's data beside `fade` and `fadeBeats`, cleaned and carried
+     in files, with the wait and through black in the engine;
+   - the tiles' bars, finish now, Back;
+   - By hand, as a knob action beside `mix` and `fade`.
+   It touches `engine.js`, so all the suites before the push.
+3. Ask for what only the owner can see (the list at the top).
+4. Whatever they raise. They steer by trying things and reporting.
+
+### 7. Gotchas
+
+- **No reaching the deployed site, the pairing server or the owner's
+  devices from here.** Say plainly what was not seen on real hardware.
+- **Port 4173 is fixed.** One suite at a time, and no build while one
+  runs. Before either: `while pgrep -f "node tests/" > /dev/null; do
+  sleep 5; done`.
+- **`npm test` chains the suites with `&&`** and stops at the first
+  failure, which here is usually a sandbox one. Run them one by one in a
+  loop that writes a line each to a file. All 35 take about an hour.
+- **Headless Chromium starves pages that are not in front.** Fails in
+  this sandbox on any commit: `modulation`. Fail now and then and pass
+  alone: `phone`, `keep-paired`, `offline`, `midi-audio`, `standalone`,
+  `edit-screen`, and under load `mix`, `vision`, `running-order`,
+  `phone-screen`, `two-phones`, `control-ui`. Before blaming a change,
+  rerun alone, then compare on `main` in a worktree.
+- **The rule on full runs** (the owner's): all suites before a push that
+  touches `engine.js`, `remote.js`, `host.js` or the phone's `link.js`.
+- **The stop hook** (`~/.claude/stop-hook-git-check.sh`, the cloud
+  session's, not in the repo; do not edit it) asks for a commit and push
+  whenever the tree is dirty. Park work on the side branch with a "WIP,
+  parked:" commit; it builds there and never deploys.
+- **To put work live:** `TIP=$(git rev-parse HEAD); git checkout main;
+  git merge --squash $TIP; git commit -F <message file>; git push origin
+  main; git checkout -B claude/kind-keller-owhk19 main; git push
+  --force-with-lease origin claude/kind-keller-owhk19`. Then wait about
+  90 s and check the run.
+- **Checking the deploy:** the GitHub tools were retired mid-session.
+  Use `gh api repos/acts-research/third-eye/actions/runs -X GET -f
+  branch=main -f per_page=1 --jq '.workflow_runs[0] | {status,
+  conclusion, head_sha}'`. `gh pr`, `gh run` and the like are refused.
+- **No pull requests** unless the owner asks.
+- **Mock-ups** are design canvases: create one with the Design type
+  (`type_url` https://claude.ai/artifact/QKN21svewxgyPb6SYRqWnd and a
+  title), write `project/canvas.json` first, then one `.dc.html` a
+  board. A board can run a `requestAnimationFrame` loop that calls
+  `setState` (`componentDidMount`); `{{holes}}` are plain look-ups. The
+  type's own rules say not to render them to check, so say they were
+  not seen. Copy the sources to `design/<name>/project/` and add a row
+  to `design/README.md`.
+- **The owner's palette** on the control page is ice (`#7ce3ff` on
+  `#02060a`) and on the phone red; mock-ups in those read as theirs.
+- **A parameter's row is about 170 px of field** beside its Fader and
+  Mod buttons at 1440. Anything wider goes under the row.
+- **The public pairing server (`0.peerjs.com`) is blocked from this
+  sandbox**, so a page opened here reads `PHONE: NO PAIRING SERVER` in
+  its top bar. The suites start their own (`startPeerServer`) and point
+  the page at it.
+- **Screenshots:** `screenshots/third-eye-current.png` is the owner's;
+  never touch it except as `CLAUDE.md` says. `third-eye-session.png` is
+  replaced at each wrap-up.
+- **A test can save pictures:** `SHOTS=<folder> node tests/<suite>.mjs`
+  for `lfo-sync`, `sync-times`, `sync-moves`, `phone-screen`.
+
+### 8. Key files
+
+For the next steps:
+
+| File | What is there |
+| --- | --- |
+| `src/engine/pipeline.js` | `setChain` (a load; one fade time; drops the leaving scene if a fade is running), `Runner` (a scene's chain), `this.fade`, and the final mix (`uFade`, eased) |
+| `src/engine/shaders.js` | The last pass: `mix(uB, a, uFade)`, Blink, the master level |
+| `src/engine/engine.js` | The `scene` op (turns `fadeBeats` into seconds), the `sources` message, the status |
+| `src/shared/presets.js` | `fade` and `fadeBeats` on presets and steps, `fadeFor`, `FADE_LENGTHS`, `applyPreset`, `applyStep`, the show and library files |
+| `src/shared/state.js` | `globals.fadeTime` / `fadeBeats`, the sanitisers |
+| `src/control/edit.js` | The Edit screen's head row: name, Duplicate, Revert, Delete, `#preset-fade` (`syncField`) |
+| `src/control/strip.js` | The strip: tiles, Prev and Next, `#strip-status`, the step's Note pop-up (`#step-fade`) |
+| `src/control/controls.js` | `bar`, `menu`, `syncBar`, `syncField`, `syncNote`, `SYNC_ICON` |
+| `src/shared/actions.js` | `KNOB_ACTIONS` (`mix`, `fade`): where a knob for By hand would be named |
+| `src/engine/modulation.js` | Where knob actions are applied each frame, and locked sliders resolved |
+| `src/control/midi-map.js` | MIDI map mode; `KNOB_OF` for a tile that is two things |
+| `src/engine/tempo.js`, `clock.js` | The beat, the bar ramp, a followed clock |
+| `design/entry/project/` | E1 (`Main`) and E2 (`Both`), with the logic of the transition worked out in the board's script |
+| `tests/sync-times.mjs`, `running-order.mjs` | What already checks fades, steps and files |
+
+### 9. How the user likes to work
+
+Beyond `CLAUDE.md`. Most of this was the first message of the session
+and is not written down anywhere else.
+
+- **Approach first.** Before writing code, a few lines on how and what
+  changes for them, then wait for go. A small change asked for outright
+  can simply be done.
+- **Mock-ups before anything that changes how a screen looks or works:**
+  two or three options on a design canvas, and anything that moves must
+  play. They answer in codes ("S1, R1, I1"), so name every option.
+- **"Consider and advise", "review", "advise":** a recommendation, then
+  wait. Do not build.
+- **Plain, short language, what they must do or decide first.** They are
+  not a developer. No code names in replies.
+- **"Tell me when it's live"** means after the deploy run has been
+  checked, not after the push.
+- **Say what was not verified,** every time. They test on real gear and
+  report back, often with a screenshot.
+- **Give a recommendation,** and say when an earlier one was wrong.
+- **They ask "what else?"** and want the idea extended, then choose.
+- **Do not get ahead of them.** Stage 4 assumed automation they had not
+  asked for. When a feature is a new behaviour and not a refinement, ask
+  what it is for before drawing it.
+- **Subtle and persistent beats a one-off lesson** (the zoom strip).
+  Loud feedback reads as an alarm (the Tap tile). Movement that is
+  slightly loose is wanted (drift, feedback).
+- **They want few levels:** performing with no menus, settings where the
+  thing already is.
+- **Their email and name are private.** Nothing of them goes to outside
+  services.
+
+### 10. Note to the next session
+
+Take this as where one session got to, not as a contract. Everything in
+it was decided by two parties working quickly, one of whom could not see
+the screen and was wrong at least twice in ways it only noticed later
+(what an exit can do; that today's fade is straight). Question the
+decisions, most of all the unbuilt one: E1 was chosen from a mock-up of
+flat colours, and real pictures with feedback in them may want something
+else. If a simpler shape for the transition shows itself while building,
+say so before building the complicated one. Look for what was missed:
+nothing from this session's last three weeks has been seen on the
+owner's Mac. And keep trying things. The owner's best changes this
+session came from them using the app and saying what felt off, so the
+most useful thing a session can do is get something in front of them
+soon.
+
+---
+
+## 2026-11-28 (end of the seventh session, 24 to 28 November), with the eighth session's technical notes
+
+(Its "where things stand" and "next step" are as they were on 28 November. Its list of decisions was carried to the top of this file on 12 December. The sections from "MIDI per show" to "The narrow top bar" were written during the eighth session and are current.)
 
 **Where things stand.** Everything is live on GitHub Pages from `main`:
 stage 3 of the effects plan (Time with up to 8 s of memory, Scan, the
@@ -14,43 +430,6 @@ nothing else from this session has been tried on real devices.
 
 **Next step.** On the real iPhone and Mac, the checklist below; then build
 MIDI mappings per show, as decided (see "MIDI per show" further down).
-
-**Decisions only you can make.**
-
-- Use Chrome for the Mac's control page.
-- On the real devices: does the code in the starting screen's camera scan,
-  and are the two openings (Mac and phone) timed right? Try pairing once on
-  campus or venue Wi-Fi: does the starting screen say the phone can't reach
-  the Mac, and the top bar `PHONE: USE HOTSPOT`?
-- Try a Motion source on a slider (Mod → Motion A → Overall): lively enough
-  or too jumpy? Does Gravity pour toward the room's floor when you roll the
-  phone?
-- Scan at 300 lines with a high lift is the heaviest setting: say whether
-  it stays smooth on your Mac. Say whether Time's reach of 8 s makes a hitch
-  when you change preset.
-- Setup → Preset library → Bring back deleted factory presets: brings back
-  Thermal trails and adds Time wake and Relief.
-- Setup → Preset library → Show backup → Choose a backup folder… once. Say
-  whether Chrome asks again in each new session.
-- Try the new keys (B Blink, Delete Blackout, Space Freeze); they can still
-  change.
-- Read the side session's report on a desktop macOS version with free and
-  paid tiers ("Third Eye: history and a desktop macOS version", in your
-  session list) and say which way to go.
-- Blink: is 1% of a slider's travel the right cut-off for a move too small
-  to keep, and should any factory preset come with a blink of its own?
-- Say whether the Kaleido factory preset should get its slow colour cycling
-  back (an LFO on Tone's hue).
-- Say go for step 5 of the signal loss plan (quality stepping down by
-  itself, an alert when the Mac changes network, full alerts for the second
-  phone), or change its order.
-- Choose what the picture does when a phone drops: Setup → Input → If a
-  source drops (it holds the last frame until you choose).
-- Smaller, still open from before: a network line in Before the show; the
-  Parameters bars' width; two phones on the hotspot again; a Mix B added by
-  dragging the bar saved into the preset; Pair without internet for the
-  second phone; MP4 once in Setup → Recordings; restyling the phone's
-  Quality menu; when to try depth.
 
 **MIDI per show (built 28 November, eighth session).** Mock-ups
 https://claude.ai/artifact/HzDdBvGrSYd7b456Q8gUid (`design/midi-per-show/`);
@@ -443,8 +822,51 @@ December).** Mock-ups https://claude.ai/artifact/8gRH3Mjywd8Su8zbUFjAH3
   for the length of the fade.
 - **Not seen on the owner's Mac.**
 
-**Tempo sync: the stages** (1, 2 and 3 are built: above; 4 is not
-decided). 3 was:
+**Stage 4 was set aside by the owner (4 December), and what replaces it.**
+Mock-ups G1 to G3 (https://claude.ai/artifact/TUVL43tK6RyXjQggZmqkpj,
+`design/sync4/`) were for a load that waits for the bar and a show that
+plays itself. The owner: "we got a bit ahead of ourselves on this one,
+assuming that we need to automate presets, rather than choosing them
+manually, which is what we should design for now. Maybe later we have
+some kind of automated show." **Nothing of G1 to G3 is to be built.**
+Design for presets chosen by hand. What they asked to have reviewed: "a
+variable delay on exit and entry for each preset, a fade in bar (like
+your countdown bar, but moving the other direction), what else."
+
+- **How a load works today** (`pipeline.js`, `setChain`): one fade time,
+  the incoming preset's; both chains run and are mixed in a straight line
+  (`mix(B, A, uFade)`). A second load while a fade is running drops the
+  scene that was leaving and makes the half-arrived one the outgoing at
+  full strength: from the code, the picture should jump (not looked at
+  on screen).
+- **Advised to the owner the same day** (not decided, nothing built): the
+  lighting desk's cue, per preset: an exit (delay, then time) and an
+  entry (delay, then time); A to B uses A's exit and B's entry; the
+  incoming laid over the outgoing, so the two can cross, dip to black or
+  overlap without going brighter than either; seconds or beats (the
+  metronome, already built), with "wait for the bar" as a kind of entry
+  delay, which is where G1 goes. Bars on the tiles: the incoming fills,
+  the outgoing drains. And: a load during a fade starting from what is on
+  the screen; finish now, and back; the fade ridden by hand on a knob;
+  the incoming running unseen during its delay, so feedback has built
+  when it appears.
+- **The owner's answer (4 December):** "exit travels with the preset, 1
+  to 5", then: "do we need exit if we have entry, or do we need both? I
+  think Madmapper just has entry? Unsure - advise." **A correction to
+  what was advised above:** with the incoming laid over the outgoing, an
+  exit can only do one thing, darken the old picture before the new one
+  has covered it (a dip to black). The "lingers, then leaves" case told
+  to the owner does not exist: once the new one is fully in, the old is
+  hidden whatever its exit says. So advised: **entry only** (wait, fade,
+  curve) with "through black" as a choice on the entry, and no exit.
+  MadMapper's own pages on this were not found; a user's account says a
+  fade time can be put on its scenes and cues, which fits "entry only"
+  but is not confirmed. Mock-ups
+  https://claude.ai/artifact/Xyjk4Ji4iZb7oYegMKSeG1 (`design/entry/`): E1
+  entry only, E2 entry and exit. **Not chosen yet: nothing built.**
+
+**Tempo sync: the stages** (1, 2 and 3 are built: above; 4 was set aside:
+see the paragraph before this one). 3 was:
 the effects that move by themselves (Kaleidoscope spin, Thermal colour
 cycle, Displacement and Noise speed): their motion has to come from the
 beat in the shader, not from seconds. 4, new behaviours and their own

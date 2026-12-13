@@ -1,0 +1,45 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-12-03T01:00:00Z"
+  },
+  "title": "Third Eye: loading on the bar, and a show that plays itself",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 980,
+      "h": 470,
+      "title": "G1 Load on the bar: a choice on the strip, and a tile that waits",
+      "is_interactive": true
+    },
+    "Steps.dc.html": {
+      "x": 0,
+      "y": 590,
+      "w": 980,
+      "h": 470,
+      "title": "G2 The show plays itself: each step stays for its own number of bars",
+      "is_interactive": true
+    },
+    "Every.dc.html": {
+      "x": 0,
+      "y": 1180,
+      "w": 980,
+      "h": 470,
+      "title": "G3 The show plays itself: one length for every step",
+      "is_interactive": true
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "Steps.dc.html",
+    "Every.dc.html"
+  ],
+  "notes": {},
+  "designSystems": []
+}

@@ -1,0 +1,36 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-12-04T01:00:00Z"
+  },
+  "title": "Third Eye: how a preset comes in",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 980,
+      "h": 620,
+      "title": "E1 Entry only: each preset says how it comes in (wait, fade, curve, and across or through black)",
+      "is_interactive": true
+    },
+    "Both.dc.html": {
+      "x": 0,
+      "y": 740,
+      "w": 980,
+      "h": 620,
+      "title": "E2 Entry and exit: each preset also says how it leaves",
+      "is_interactive": true
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "Both.dc.html"
+  ],
+  "notes": {},
+  "designSystems": []
+}
