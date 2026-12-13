@@ -311,6 +311,9 @@ For good, unless it says otherwise.
   session's, not in the repo; do not edit it) asks for a commit and push
   whenever the tree is dirty. Park work on the side branch with a "WIP,
   parked:" commit; it builds there and never deploys.
+- **The side branch's name belongs to the session.** This one's was
+  `claude/kind-keller-owhk19`; a new session is given its own and
+  should use that in the commands below.
 - **To put work live:** `TIP=$(git rev-parse HEAD); git checkout main;
   git merge --squash $TIP; git commit -F <message file>; git push origin
   main; git checkout -B claude/kind-keller-owhk19 main; git push
@@ -366,8 +369,9 @@ For the next steps:
 
 ### 9. How the user likes to work
 
-Beyond `CLAUDE.md`. Most of this was the first message of the session
-and is not written down anywhere else.
+The first three were the session's first message and, with four more,
+were added to `CLAUDE.md` on 12 December at the owner's word ("How to
+work with me"). The rest is here only.
 
 - **Approach first.** Before writing code, a few lines on how and what
   changes for them, then wait for go. A small change asked for outright

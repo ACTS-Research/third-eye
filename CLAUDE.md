@@ -1,5 +1,27 @@
 Read `README.md` and `HANDOFF.md` first.
 
+## How to work with me
+
+1. Before writing code, tell me in a few lines how you will do it and what
+   changes for me, and wait for my go. A small change I ask for outright
+   can simply be done.
+2. Anything that changes how a screen looks or works: show me mock-ups
+   first, two or three options on a design canvas, and let me choose. For
+   anything that moves, make the mock-up play.
+3. "Consider and advise", "review" or "advise" means give me a
+   recommendation and wait. Do not build.
+4. Run the test suites that cover a change, one at a time. Run all of them
+   before a push that touches `engine.js`, `remote.js`, `host.js` or the
+   phone's `link.js`. Do not push until they pass, or until a failure is
+   shown to happen on the commit before as well.
+5. After each push to `main`, check that the "Build and deploy to GitHub
+   Pages" run succeeded before telling me it is live.
+6. Tell me plainly what you could not verify on real hardware. You cannot
+   reach the deployed site, the pairing server or my devices.
+7. Work on the session's side branch, where unfinished work can be
+   committed and pushed without deploying, and squash it onto `main` when
+   it is tested. `main` is what deploys.
+
 ## End of a session (local or cloud, any account)
 
 When I say "wrap up", or before a session ends:
