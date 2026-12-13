@@ -16,6 +16,10 @@ import { DEFAULT_CODEC, preferCodec } from '../shared/sdp.js';
 const TICK_MS = 1000;
 const RETRY_MS = 2500;
 const CONNECT_TIMEOUT_MS = 9000;
+// How long the pairing server may take to answer a registration. Some
+// networks swallow the connection without refusing it, and nothing then
+// says the attempt is dead.
+const SIGNAL_TIMEOUT_MS = 15000;
 const MAX_PENDING = 4;
 // The Mac answers a ping every second. This long without a word from it and
 // the link is dead, whatever the browser says about the connection. (Not
@@ -59,6 +63,7 @@ export class HostLink {
     this.error = '';
     this.rttMs = null;
     this.madeAt = 0;
+    this.signalTriedAt = 0; // when the registration under way began
     this.lastReconnectAt = 0;
     this.connTriedAt = -1e9;
     this.callTriedAt = -1e9;
@@ -119,6 +124,7 @@ export class HostLink {
       this.remote = null;
     }
     this.madeAt = performance.now();
+    this.signalTriedAt = this.madeAt;
     this.signal = 'connecting';
     const peer = new Peer(peerOptions(this.signalUrl));
     this.peer = peer;
@@ -525,8 +531,24 @@ export class HostLink {
     if (!peer || peer.destroyed) {
       if (now - this.madeAt > RETRY_MS) this.makePeer();
       peer = null;
+    } else if (!peer.open && !peer.disconnected && now - this.signalTriedAt > SIGNAL_TIMEOUT_MS) {
+      // A registration the pairing server never answered. With a link to
+      // the Mac in use, only the line to the server starts over: the link
+      // does not need it, and a new peer would let go of the link. With
+      // none, a fresh start.
+      if (this.conn?.open && !this.direct) {
+        try {
+          peer.disconnect(); // reconnected on a later tick
+        } catch {
+          /* retried next tick */
+        }
+      } else {
+        this.makePeer();
+        peer = null;
+      }
     } else if (peer.disconnected && now - this.lastReconnectAt > RETRY_MS) {
       this.lastReconnectAt = now;
+      this.signalTriedAt = now;
       try {
         peer.reconnect();
       } catch {

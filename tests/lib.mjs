@@ -1,6 +1,8 @@
 // Shared helpers for the headless smoke tests.
 
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { createServer } from 'node:net';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
 import { build, preview } from 'vite';
@@ -131,6 +133,36 @@ export function stopPeerServer(server) {
     server.close(() => resolve());
     for (const socket of server.sockets) socket.destroy();
   });
+}
+
+// A pairing server that takes the connection and then says nothing, the way
+// a weak mobile connection does: no refusal and no answer. (A server that is
+// simply stopped refuses at once, which is a different failure.) `attempts`
+// lists who tried, by the id each wanted to register under.
+export function startSilentServer(port = 9200) {
+  const sockets = new Set();
+  const attempts = [];
+  const server = createServer((socket) => {
+    sockets.add(socket);
+    socket.on('close', () => sockets.delete(socket));
+    socket.on('error', () => {});
+    let head = '';
+    socket.on('data', (chunk) => {
+      if (head === null) return;
+      head += chunk.toString('latin1');
+      if (!head.includes('\r\n\r\n')) return;
+      const key = /sec-websocket-key:\s*(\S+)/i.exec(head)?.[1];
+      attempts.push({ id: /[?&]id=([^&\s]+)/.exec(head)?.[1] ?? '', at: Date.now() });
+      head = null;
+      // The WebSocket opens; the registration is never answered.
+      if (key) socket.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${createHash('sha1').update(`${key}258EAFA5-E914-47DA-95CA-C5AB0DC85B11`).digest('base64')}\r\n\r\n`);
+    });
+  });
+  const close = () => new Promise((resolve) => {
+    server.close(() => resolve());
+    for (const socket of sockets) socket.destroy();
+  });
+  return new Promise((resolve) => server.listen(port, '127.0.0.1', () => resolve({ attempts, close })));
 }
 
 // Opens /control, /output and a paired /phone in one browser context.

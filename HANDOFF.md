@@ -1,5 +1,110 @@
 # Handoff
 
+## 2026-12-13 (ninth session, in progress)
+
+**Where things stand.** One thing is built and live from `main`: a slow
+or silent pairing server no longer closes a working picture (the outside
+review's first finding; see "The outside review" below). E1 is still
+unbuilt, with its design now complete: the owner chose, from the mock-ups
+at https://claude.ai/artifact/Y1nnN92VWHpq8M8UvfySmq
+(`design/entry-row/`), **V3** (the entry in the Edit row as it is: wait
+and fade as fields, Straight and Through black as two picture switches
+like the metronome), **a step may have all four of its own**, and **H3**
+(the By hand button is the bar: click to switch, drag across to fade,
+and a knob).
+
+**Next step.** Tell the owner the approach for building E1 in a few
+lines and wait for their go.
+
+**Decisions only you can make** (added to the list in the block below,
+which still stands; "By hand: bar or knob" and "the entry row" there are
+settled, as above):
+
+- Try the fix on your own gear if you can: with a phone paired and the
+  picture running, cut the internet while the local network stays up
+  (on your own router, pull its uplink; on the iPhone's hotspot, walk
+  the phone somewhere with no mobile signal, or put the Mac behind a
+  travel router). The picture should carry on, and the top bar should
+  say the pairing server is unreachable.
+- Say whether to take the review's second and third items (the phone
+  told when the Mac gets no picture; Resume after a room change), and
+  when.
+
+**The outside review ("Connection and recovery review", 12 December).**
+The owner has the document; it is not in the repo. What this session
+made of it, checked against the code at `68eee4f`:
+
+- **1, real, reproduced, fixed (13 December).** With a phone paired and
+  the picture healthy for more than 15 s, the pairing server was swapped
+  for one that accepts the socket and never answers. The Mac closed the
+  video call about 2 s later and the picture stayed frozen until the
+  server came back. Cause, in `remote.js` `tick()`: after
+  `peer.reconnect()` PeerJS has `open` and `disconnected` both false;
+  `openedAt` was only set in `open()`, so the next tick, one second on,
+  read the attempt as older than `CONNECT_TIMEOUT_MS` and called
+  `open()`, whose `destroy({ keepDirect: true })` closes the call and
+  the data link. So any re-registration that took more than about a
+  second cut a working picture, and with no internet it could not come
+  back. **The fix:**
+  - `remote.js`: `triedAt` is when the attempt under way began (set in
+    `open()` and at each `peer.reconnect()`), and the deadline runs
+    from it. When an attempt times out and `linked()` (a data link open
+    or a call connected, made through the pairing server), only the
+    line to the server starts over: `peer.disconnect()`, and the
+    ordinary reconnect follows in the same tick. `open()` is kept for
+    when nothing is linked, the room changes (`refresh()`), or the
+    engine resumes. A direct link was already spared by `keepDirect`
+    and is not counted by `linked()`.
+  - `link.js` (the phone): a pending registration had no deadline at
+    all. It has one now (`SIGNAL_TIMEOUT_MS`, 15 s, timed from
+    `signalTriedAt`): with a link in use, `peer.disconnect()` and the
+    ordinary reconnect; with none, `makePeer()`.
+  - The reconnect keeps the peer's token, so the pairing server takes
+    it as the same client coming back; a new peer would read as "id
+    taken" until the old registration expired.
+  - `tests/slow-signal.mjs` (19 checks) and `startSilentServer` in
+    `tests/lib.mjs`: a server that completes the WebSocket handshake and
+    says nothing, for 5 s and then 28 s. Before the fix it failed 11
+    checks. `phone.mjs` ("stream survives loss of the signaling
+    server") stops the server outright, which is refused at once and
+    never met this.
+  - The full run, 13 December, on the fix: 34 of 36 suites passed.
+    `modulation` and `midi-audio` failed, each with the same checks and
+    messages on the commit before (run in a worktree of `main`);
+    `midi-audio` failed alone as well, on both.
+  - **Not seen on real hardware.** The stand-in server is on the same
+    machine. What the public pairing server and a hotspot's mobile
+    connection really do when they stall is not known.
+- **2, real by the code, a gap more than a fault.** The phone says LIVE
+  from the connection's state; the Mac counts frames. If frames stop
+  while the link stays up, only the Mac's operator is told. Worth doing
+  second: the Mac's pong can carry "frames arriving".
+- **3, real by the code, narrow.** After the in-app scanner moves the
+  phone to a new room, the address bar still names the old one, and a
+  reload takes the address over the stored room (`params.room ||
+  prefs.room`, `freshLink`). Small fix (`history.replaceState`).
+- **4 and 5, real by the code, low.** A sensor channel dying by itself
+  is rare; the preview going to both phones costs about 0.4 Mbit/s and
+  only with two phones.
+- **Not advised now:** replacing only the data link when the Mac goes
+  silent (the redial of both was a deliberate choice, and costs about
+  1.5 s); "Lock paired phones"; holding a replacement link until it
+  opens. The review's `reconnect` failures were in its own sandbox.
+
+**Two things learned this session, for the next one:**
+
+- **Mock-ups can now be looked at here.** The `artifact-emulator` skill
+  opens a design canvas in the real viewer, headless; its script can be
+  extended to click inside a board (open the board with its "Open
+  artboard" button, then find the frame that holds it). All six boards
+  were played this way before the owner saw them. This replaces "say
+  they were not seen" in Gotchas below.
+- **The Edit screen's head row has 486 px free at 1440** beside the name
+  and Duplicate, Revert, Delete preset (measured on the real page; Save
+  as new preset is hidden there). Wait and fade as two fields with
+  metronomes, plus two 30 px switches or a More button, fit; four
+  settings in words do not.
+
 ## 2026-12-12 (end of the eighth session, 28 November to 12 December)
 
 Written Saturday 12 December 2026, 23:52 UTC, by the session that did the

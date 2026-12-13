@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>H1 By hand: a bar on the strip, and a knob</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@500;700;800&amp;family=JetBrains+Mono:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#02060a}
+button,input{font-family:'JetBrains Mono',monospace}
+button{cursor:pointer;white-space:nowrap;flex-shrink:0}
+</style>
+</helmet>
+<div style="width: 980px; height: 400px; position: relative; overflow: hidden; background: #02060a; color: #7ce3ff; font-family: 'JetBrains Mono', monospace; font-size: 13px; box-sizing: border-box; padding: 20px; display: flex; flex-direction: column; gap: 12px">
+  <div style="display: flex; gap: 14px; height: 150px; flex-shrink: 0">
+    <div style="position: relative; flex-grow: 1; border: 1px solid #2c515d; overflow: hidden; background: #000" role="img" aria-label="The picture">
+      <span aria-hidden="true" style="{{pictureStyle}}"></span>
+      <span style="position: absolute; left: 10px; bottom: 8px; padding: 2px 6px; background: #02060a; font-size: 12px; letter-spacing: 0.08em">{{pictureLine}}</span>
+    </div>
+    <div style="width: 250px; flex-shrink: 0; display: flex; flex-direction: column; justify-content: space-between">
+      <span style="font-size: 11px; letter-spacing: 0.1em; color: #64b7ce; line-height: 1.5">A STAND-IN FOR A KNOB ON YOUR CONTROLLER, MAPPED TO BY HAND</span>
+      <div style="display: flex; flex-direction: column; gap: 4px">
+        <label for="hand-knob" style="font-size: 12px">The knob · {{knobValue}}</label>
+        <input id="hand-knob" type="range" min="0" max="100" value="{{knobValue}}" onChange="{{knob}}" style="width: 100%; accent-color: #7ce3ff">
+      </div>
+    </div>
+  </div>
+  <div style="border-top: 1px solid #2c515d; padding-top: 12px; display: flex; flex-direction: column; gap: 10px">
+    <div style="display: flex; align-items: center; gap: 8px">
+      <button aria-pressed="true" style="padding: 7px 12px; border: 1px solid #7ce3ff; background: #7ce3ff; color: #00141c; font-weight: 700; letter-spacing: 0.08em">MY SHOW</button>
+      <button onClick="{{prev}}" style="padding: 7px 12px; border: 1px solid #2c515d; background: transparent; color: #7ce3ff; letter-spacing: 0.08em">[ PREV</button>
+      <button onClick="{{next}}" style="padding: 7px 12px; border: 1px solid #2c515d; background: transparent; color: #7ce3ff; letter-spacing: 0.08em">NEXT ]</button>
+      <button onClick="{{back}}" title="Back to the preset you just left, at the same pace" style="padding: 7px 12px; border: 1px solid #2c515d; background: transparent; color: #7ce3ff; letter-spacing: 0.08em">BACK</button>
+      <button onClick="{{handClick}}" onPointerDown="{{handDown}}" onPointerMove="{{handMove}}" onPointerUp="{{handUp}}" aria-pressed="{{hand}}" title="{{handTitle}}" style="{{handStyle}}">
+        <span>BY HAND</span>
+        <span aria-hidden="true" style="{{handThumb}}"></span>
+      </button>
+      <sc-if value="{{hasBar}}" hint-placeholder-val="{{ true }}">
+        <button onPointerDown="{{barDown}}" onPointerMove="{{barMove}}" onPointerUp="{{barUp}}" aria-label="The fade, by hand: drag from one end to the other" style="{{barStyle}}">
+          <span aria-hidden="true" style="{{barFill}}"></span>
+        </button>
+      </sc-if>
+      <span role="status" style="margin-left: auto; text-align: right; font-size: 12px; color: #64b7ce">{{status}}</span>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px">
+      <sc-for list="{{tiles}}" as="s" hint-placeholder-count="5">
+        <div style="{{s.box}}">
+          <button onClick="{{s.load}}" aria-label="{{s.label}}" style="position: absolute; inset: 0; border: 0; background: transparent; color: inherit; text-align: left; padding: 8px 10px; display: flex; flex-direction: column; justify-content: space-between">
+            <b style="font: 800 30px/1 'Big Shoulders Display', sans-serif">{{s.n}}</b>
+            <span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 10px; letter-spacing: 0.1em; min-height: 12px">{{s.tag}}</span><span style="font-size: 12px; letter-spacing: 0.08em">{{s.name}}</span></span>
+          </button>
+          <span aria-hidden="true" style="{{s.bar}}"></span>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":980,"height":400}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    // 'bar': By hand has a bar on the strip, and a knob (H1).
+    // 'knob': a knob only; the strip has the switch alone (H2).
+    // 'button': the By hand button is itself the bar (H3).
+    this.variant = 'bar';
+    this.state = {
+      t: 0,
+      target: 0, // the preset that is in, or on its way in
+      left: 0, // the one it came from
+      base: [11, 58, 74], // what was on the screen when this load began
+      t0: 0,
+      fade: 2, // seconds, for a load that is not by hand
+      done: true,
+      hand: true,
+      cue: null, // by hand: what comes next
+      p: 0, // where the bar or the knob is, 0..1
+      home: 0, // where it was when what comes next was chosen
+      far: 1, // the end it then has to reach
+    };
+    this.press = false;
+    this.dragged = false;
+    this.x0 = 0;
+  }
+  componentDidMount() {
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const tick = () => {
+      const t = performance.now();
+      const s = this.state;
+      if (!s.done) {
+        if (this.level(t) >= 1) this.setState({ done: true, base: this.colours()[s.target], t });
+        else this.setState({ t });
+      }
+      this.raf = requestAnimationFrame(tick);
+    };
+    this.raf = requestAnimationFrame(tick);
+  }
+  componentWillUnmount() {
+    cancelAnimationFrame(this.raf);
+  }
+  names() {
+    return ['CLEAN', 'KALEIDO', 'THERMAL TRAILS', 'TUNNEL', 'SLIT-SCAN'];
+  }
+  colours() {
+    return [[11, 58, 74], [44, 143, 176], [181, 54, 122], [71, 19, 107], [255, 154, 61]];
+  }
+  // A timed load (By hand off): how far in the new one is, eased.
+  level(t) {
+    const s = this.state;
+    if (s.done) return 1;
+    const x = Math.min(1, Math.max(0, (t - s.t0) / (s.fade * 1000)));
+    return x * x * (3 - 2 * x);
+  }
+  // By hand: how far the bar has gone from where it was to the far end.
+  manual() {
+    const s = this.state;
+    if (!s.hand || s.cue === null || s.far === s.home) return 0;
+    return Math.min(1, Math.max(0, (s.p - s.home) / (s.far - s.home)));
+  }
+  screen(t) {
+    const s = this.state;
+    if (s.hand && s.cue !== null) {
+      const m = this.manual();
+      const c = this.colours()[s.cue];
+      return s.base.map((v, k) => v * (1 - m) + c[k] * m);
+    }
+    const b = this.level(t);
+    const to = this.colours()[s.target];
+    return s.base.map((v, k) => v * (1 - b) + to[k] * b);
+  }
+  // A tile, Next or Prev.
+  ask(i) {
+    const s = this.state;
+    // (By hand: a click only chooses what comes next. The bar or the knob
+    // then goes from wherever it is to its farther end.)
+    if (s.hand) return this.setState({ cue: i === s.target ? null : i, home: s.p, far: s.p > 0.5 ? 0 : 1 });
+    const t = performance.now();
+    if (i === s.target && !s.done) return this.setState({ done: true, base: this.colours()[i] });
+    if (i !== s.target) this.setState({ base: this.screen(t), left: s.target, target: i, t0: t, done: false, t });
+  }
+  // The bar or the knob moved.
+  ride(p) {
+    const s = this.state;
+    if (!s.hand || s.cue === null || s.far === s.home) return this.setState({ p });
+    const m = (p - s.home) / (s.far - s.home);
+    if (m >= 0.995) return this.setState({ p, left: s.target, target: s.cue, base: this.colours()[s.cue], cue: null, done: true });
+    this.setState({ p });
+  }
+  toggleHand() {
+    const s = this.state;
+    this.setState({ hand: !s.hand, cue: null, done: true, base: s.hand && s.cue !== null ? this.screen(s.t) : this.colours()[s.target] });
+  }
+  renderVals() {
+    const INK = '#7ce3ff';
+    const ON = '#00141c';
+    const LINE = '#2c515d';
+    const s = this.state;
+    const v = this.variant;
+    const NAMES = this.names();
+    const col = this.screen(s.t).map((x) => Math.round(x));
+    const manual = this.manual();
+    const b = this.level(s.t);
+    const at = (e) => {
+      const r = e.currentTarget.getBoundingClientRect();
+      return Math.min(1, Math.max(0, (e.clientX - r.left - 8) / (r.width - 16)));
+    };
+    const means = v === 'bar' ? 'drag the bar, or turn the knob' : v === 'knob' ? 'turn the knob' : 'drag across BY HAND, or turn the knob';
+    let status = 'Click a preset: it fades in over 2 s';
+    if (s.hand) status = s.cue === null ? 'By hand: click the preset to bring in' : NAMES[s.cue] + ' by hand · ' + Math.round(manual * 100) + '% · ' + means;
+    else if (!s.done) status = NAMES[s.target] + ' coming in · ' + Math.round(b * 100) + '% · click it again to finish';
+    const wide = v === 'button';
+    return {
+      hand: s.hand,
+      hasBar: v === 'bar',
+      pictureStyle: 'position: absolute; inset: 0; background: rgb(' + col.join(',') + ')',
+      pictureLine: s.hand && s.cue !== null ? (s.target + 1) + ' ' + NAMES[s.target] + ' → ' + (s.cue + 1) + ' ' + NAMES[s.cue] : !s.done ? (s.left + 1) + ' ' + NAMES[s.left] + ' → ' + (s.target + 1) + ' ' + NAMES[s.target] : (s.target + 1) + ' ' + NAMES[s.target],
+      knobValue: Math.round(s.p * 100),
+      knob: (e) => this.ride(Number(e.target.value) / 100),
+      prev: () => this.ask(Math.max(0, s.target - 1)),
+      next: () => this.ask(Math.min(NAMES.length - 1, s.target + 1)),
+      back: () => {
+        if (s.left === s.target) return;
+        if (s.hand) return this.setState({ cue: s.left, home: s.p, far: s.p > 0.5 ? 0 : 1 });
+        const t = performance.now();
+        this.setState({ base: this.screen(t), left: s.target, target: s.left, t0: t, done: false, t });
+      },
+      // The By hand button. In H3 it is also the bar: a click switches By
+      // hand, a drag across it carries the fade (as the Blackout tile is
+      // both the cut and the fade).
+      handTitle: wide ? 'Click: By hand on or off. Drag across: the fade' : 'By hand: a click on a preset only chooses what comes next',
+      handStyle: wide
+        ? 'position: relative; width: 190px; height: 32px; padding: 0 0 8px; letter-spacing: 0.08em; touch-action: none; overflow: hidden; border: 1px solid ' + (s.hand ? INK : LINE) + '; background: transparent; color: ' + INK + (s.hand ? '; font-weight: 700; cursor: ew-resize' : '')
+        : 'position: relative; height: 32px; padding: 0 12px; letter-spacing: 0.08em; border: 1px solid ' + (s.hand ? INK : LINE) + '; background: ' + (s.hand ? INK : 'transparent') + '; color: ' + (s.hand ? ON : INK) + (s.hand ? '; font-weight: 700' : ''),
+      handThumb: wide && s.hand ? 'position: absolute; bottom: 0; height: 8px; width: 24px; background: ' + INK + '; left: ' + (s.p * (190 - 26)).toFixed(1) + 'px' : 'display: none',
+      handClick: () => {
+        if (this.dragged) {
+          this.dragged = false;
+          return;
+        }
+        this.toggleHand();
+      },
+      handDown: (e) => {
+        this.dragged = false;
+        if (!wide) return;
+        if (e.currentTarget.setPointerCapture) e.currentTarget.setPointerCapture(e.pointerId);
+        this.press = true;
+        this.x0 = e.clientX;
+      },
+      handMove: (e) => {
+        if (!wide || !this.press) return;
+        if (Math.abs(e.clientX - this.x0) > 4) this.dragged = true;
+        if (this.dragged && s.hand) this.ride(at(e));
+      },
+      handUp: () => {
+        this.press = false;
+      },
+      barStyle: 'position: relative; width: 170px; height: 32px; padding: 0; border: 1px solid ' + (s.hand ? INK : LINE) + '; background: transparent; touch-action: none; overflow: hidden; cursor: ew-resize' + (s.hand ? '' : '; opacity: 0.5'),
+      barFill: 'position: absolute; top: 0; bottom: 0; width: 8px; background: ' + INK + '; left: ' + (4 + s.p * (170 - 18)).toFixed(1) + 'px',
+      barDown: (e) => {
+        if (e.currentTarget.setPointerCapture) e.currentTarget.setPointerCapture(e.pointerId);
+        this.press = true;
+        this.ride(at(e));
+      },
+      barMove: (e) => {
+        if (this.press) this.ride(at(e));
+      },
+      barUp: () => {
+        this.press = false;
+      },
+      status,
+      tiles: NAMES.map((name, i) => {
+        const coming = !s.hand && !s.done && i === s.target;
+        const going = !s.hand && !s.done && i === s.left && i !== s.target;
+        const cued = s.hand && s.cue === i;
+        const live = i === s.target && (s.done || s.hand);
+        // The bar on a tile: the one coming in fills, the one leaving drains.
+        let bar = 'display: none';
+        const solid = (share, colour) => 'position: absolute; left: 0; bottom: 0; height: 6px; width: ' + (share * 100).toFixed(1) + '%; background: ' + colour;
+        if (coming) bar = solid(b, INK);
+        else if (going) bar = solid(1 - b, INK);
+        else if (cued) bar = solid(manual, INK);
+        else if (live && s.hand && s.cue !== null) bar = solid(1 - manual, ON);
+        return {
+          n: i + 1,
+          name,
+          label: 'Load ' + (i + 1) + ', ' + name,
+          tag: coming ? 'COMING IN' : going ? 'LEAVING' : cued ? 'NEXT' : '',
+          box: 'position: relative; height: 104px; box-sizing: border-box; border: ' + (coming || cued ? '2px dashed ' + INK : '1px solid ' + (live || going ? INK : LINE)) + '; background: ' + (live ? INK : 'transparent') + '; color: ' + (live ? ON : INK),
+          load: () => this.ask(i),
+          bar,
+        };
+      }),
+    };
+  }
+}
+</script>
+</body>
+</html>

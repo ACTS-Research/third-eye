@@ -4,7 +4,8 @@
 //
 // A watchdog owns all recovery: whatever breaks, the next tick repairs it.
 // Existing peer-to-peer connections are never torn down just because the
-// signaling server went away.
+// signaling server went away, or is slow to answer: while a phone is linked
+// only the line to that server is retried (see tick()).
 
 //
 // There is a second way in that needs no signaling server: a direct link,
@@ -53,6 +54,9 @@ export class PhoneLink {
     this.signal = 'connecting';
     this.error = '';
     this.openedAt = 0;
+    // When the attempt to register that is under way began: a first one
+    // (open()) or a reconnect of the same peer. Each has its own deadline.
+    this.triedAt = 0;
     this.lastReconnectAt = 0;
     this.lastHeardAt = 0;
     this.phoneInfo = null;
@@ -94,6 +98,7 @@ export class PhoneLink {
       if (!this.failures) this.error = '';
     }
     this.openedAt = performance.now();
+    this.triedAt = this.openedAt;
 
     let peer;
     try {
@@ -472,6 +477,13 @@ export class PhoneLink {
     if (this.conn?.open) this.conn.send(msg);
   }
 
+  // A phone's link made through the pairing server is in use: its data
+  // link open, or its video call connected. (A direct link is not counted:
+  // open() leaves those alone already.)
+  linked() {
+    return (!!this.conn?.open && !this.conn.direct) || (!!this.call && !this.call.direct && this.call.peerConnection?.connectionState === 'connected');
+  }
+
   tick() {
     this.checkDirect();
     if (this.stopped) return;
@@ -485,15 +497,31 @@ export class PhoneLink {
       return;
     }
     // Some networks swallow the connection without refusing it: no error ever
-    // arrives. Give up on the attempt, say so, and start a fresh one.
-    if (!peer.open && !peer.disconnected && now - this.openedAt > CONNECT_TIMEOUT_MS) {
-      this.failures = (this.failures ?? 0) + 1;
+    // arrives. Give up on the attempt, say so, and start a fresh one. The
+    // deadline runs from the start of this attempt (a reconnect has `open`
+    // and `disconnected` both false until the server answers, just as a
+    // first registration has).
+    if (!peer.open && !peer.disconnected && now - this.triedAt > CONNECT_TIMEOUT_MS) {
       this.error = 'no answer';
-      this.open();
-      return;
+      if (this.linked()) {
+        // A phone is linked through this peer, and its picture does not
+        // need the pairing server. Only the line to that server starts
+        // over: open() would close the call and the data link, and with no
+        // server to dial through they could not be made again.
+        try {
+          peer.disconnect(); // counted as a failure by the handler in open()
+        } catch {
+          /* reconnected below, or next tick */
+        }
+      } else {
+        this.failures = (this.failures ?? 0) + 1;
+        this.open();
+        return;
+      }
     }
     if (peer.disconnected && now - this.lastReconnectAt > 3000) {
       this.lastReconnectAt = now;
+      this.triedAt = now;
       try {
         peer.reconnect();
       } catch {

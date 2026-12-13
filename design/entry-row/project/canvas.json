@@ -1,0 +1,87 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-12-13T12:00:00Z"
+  },
+  "title": "Third Eye: a preset's entry on the Edit screen",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 560,
+      "title": "V1 The entry on a line of its own under the name: all four in words, and the entry drawn",
+      "is_interactive": true
+    },
+    "More.dc.html": {
+      "x": 0,
+      "y": 680,
+      "w": 1440,
+      "h": 560,
+      "title": "V2 Wait and fade in the row as it is; the curve and across / through black behind More",
+      "is_interactive": true
+    },
+    "Switches.dc.html": {
+      "x": 0,
+      "y": 1360,
+      "w": 1440,
+      "h": 560,
+      "title": "V3 All four in the row as it is: wait, fade, and two picture switches (straight, through black)",
+      "is_interactive": true
+    },
+    "Hand.dc.html": {
+      "x": 0,
+      "y": 2340,
+      "w": 980,
+      "h": 400,
+      "title": "H1 By hand: a bar on the strip, and a knob",
+      "is_interactive": true
+    },
+    "HandKnob.dc.html": {
+      "x": 1060,
+      "y": 2340,
+      "w": 980,
+      "h": 400,
+      "title": "H2 By hand: a knob only, the strip has the switch alone",
+      "is_interactive": true
+    },
+    "HandButton.dc.html": {
+      "x": 2120,
+      "y": 2340,
+      "w": 980,
+      "h": 400,
+      "title": "H3 By hand: the button is the bar (click it to switch, drag across it to fade), and a knob",
+      "is_interactive": true
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "More.dc.html",
+    "Switches.dc.html",
+    "Hand.dc.html",
+    "HandKnob.dc.html",
+    "HandButton.dc.html"
+  ],
+  "notes": {
+    "rows": {
+      "x": 0,
+      "y": -300,
+      "text": "The Edit screen's row for a preset's entry",
+      "kind": "title1",
+      "maxW": 1440
+    },
+    "hand": {
+      "x": 0,
+      "y": 2040,
+      "text": "By hand: where the fade is carried",
+      "kind": "title1",
+      "maxW": 3100
+    }
+  },
+  "designSystems": []
+}
