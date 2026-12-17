@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>N1 A step has its own name and its note, and shows the preset it uses</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@500;700;800&amp;family=JetBrains+Mono:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#02060a}
+button,input{font-family:'JetBrains Mono',monospace}
+button{cursor:pointer;white-space:nowrap;flex-shrink:0}
+input::placeholder{color:#64b7ce}
+</style>
+</helmet>
+<div style="width: 1200px; height: 600px; position: relative; overflow: hidden; background: #02060a; color: #7ce3ff; font-family: 'JetBrains Mono', monospace; font-size: 13px; box-sizing: border-box; padding: 16px 12px; display: flex; flex-direction: column; gap: 12px">
+  <span style="font-size: 11px; letter-spacing: 0.1em; color: #64b7ce">THE STEPS OF THE SHOW TEST 2 · CLICK STEP ON A TILE TO OPEN IT BELOW</span>
+  <div style="display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 8px">
+    <sc-for list="{{tiles}}" as="t" hint-placeholder-count="4">
+      <div style="{{t.box}}">
+        <button onClick="{{t.load}}" aria-label="{{t.label}}" style="position: absolute; inset: 0; border: 0; background: transparent; color: inherit; text-align: left; white-space: normal; padding: 8px 10px; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start">
+          <b style="font: 800 40px/0.9 'Big Shoulders Display', sans-serif">{{t.n}}</b>
+          <span style="display: flex; flex-direction: column; gap: 2px; align-items: flex-start; max-width: 100%">
+            <span style="font-size: 10px; font-weight: 700; letter-spacing: 0.1em">{{t.tag}}</span>
+            <span style="font-size: 12px; letter-spacing: 0.1em">{{t.name}}</span>
+            <sc-if value="{{t.showsPreset}}" hint-placeholder-val="{{ false }}">
+              <span style="{{t.presetStyle}}"><span aria-hidden="true" style="display: inline-block; width: 6px; height: 6px; border: 1px solid currentColor; margin-right: 5px"></span>{{t.preset}}</span>
+            </sc-if>
+            <span style="font-size: 11px">{{t.note}}</span>
+          </span>
+        </button>
+        <span style="position: absolute; z-index: 1; top: 6px; right: 6px; display: flex; gap: 4px">
+          <button onClick="{{t.open}}" aria-pressed="{{t.opened}}" aria-label="{{t.openLabel}}" title="This step: its name, its fade, and the look it uses" style="{{t.tool}}">STEP</button>
+          <span aria-hidden="true" style="padding: 1px 6px; border: 1px solid currentColor; font-size: 10px">×</span>
+        </span>
+      </div>
+    </sc-for>
+    <span style="min-height: 92px; box-sizing: border-box; border: 1px dashed #2c515d; display: flex; align-items: center; justify-content: center; font-size: 12px; letter-spacing: 0.12em">ADD STEPS</span>
+  </div>
+  <div style="display: flex; gap: 28px; align-items: flex-start; margin-top: 6px">
+    <div role="group" aria-label="The step" style="box-sizing: border-box; width: 470px; flex-shrink: 0; padding: 16px; border: 2px solid #7ce3ff; display: flex; flex-direction: column; gap: 10px">
+      <b style="letter-spacing: 0.14em">{{title}}</b>
+      <div style="display: flex; align-items: center; gap: 8px">
+        <label for="st-name" style="letter-spacing: 0.12em; font-size: 12px; width: 62px">NAME</label>
+        <input id="st-name" type="text" maxlength="24" value="{{nameValue}}" placeholder="{{namePlaceholder}}" onChange="{{setName}}" style="flex-grow: 1; min-width: 0; height: 31px; box-sizing: border-box; padding: 6px 8px; border: 1px solid #7ce3ff; background: transparent; color: #7ce3ff; font-size: 13px; text-transform: uppercase">
+      </div>
+      <sc-if value="{{hasNote}}" hint-placeholder-val="{{ true }}">
+        <div style="display: flex; align-items: center; gap: 8px">
+          <label for="st-note" style="letter-spacing: 0.12em; font-size: 12px; width: 62px">NOTE</label>
+          <input id="st-note" type="text" maxlength="40" value="{{noteValue}}" placeholder="What happens here" onChange="{{setNote}}" style="flex-grow: 1; min-width: 0; height: 31px; box-sizing: border-box; padding: 6px 8px; border: 1px solid #2c515d; background: transparent; color: #7ce3ff; font-size: 13px">
+        </div>
+      </sc-if>
+      <div style="display: flex; align-items: center; gap: 8px">
+        <label for="st-fade" style="letter-spacing: 0.12em; font-size: 12px; width: 62px">FADE IN</label>
+        <input id="st-fade" type="number" min="0" max="30" step="0.1" placeholder="2.7" style="width: 76px; height: 31px; box-sizing: border-box; padding: 6px 8px; border: 1px solid #2c515d; background: transparent; color: #7ce3ff; font-size: 13px">
+        <span>s</span>
+        <span style="font-size: 12px; color: #64b7ce">{{fadeHint}}</span>
+      </div>
+      <div style="border: 1px solid #2c515d; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px">
+        <span style="letter-spacing: 0.12em; font-size: 12px">{{lookTitle}}</span>
+        <span style="font-size: 12px; color: #64b7ce; line-height: 1.45">{{lookLine}}</span>
+        <div style="display: flex; gap: 6px; flex-wrap: wrap">
+          <button style="height: 31px; padding: 0 10px; border: 1px solid #7ce3ff; background: transparent; color: #7ce3ff; letter-spacing: 0.1em; font-size: 12px">{{editLabel}}</button>
+          <button onClick="{{second}}" title="{{secondTitle}}" style="{{secondStyle}}">{{secondLabel}}</button>
+        </div>
+      </div>
+      <div style="display: flex; align-items: center; gap: 6px">
+        <button style="height: 31px; padding: 0 10px; border: 1px solid #2c515d; background: transparent; color: #7ce3ff; letter-spacing: 0.1em; font-size: 12px">REMOVE STEP</button>
+        <span style="flex-grow: 1"></span>
+        <button style="height: 31px; padding: 0 14px; border: 1px solid #7ce3ff; background: #7ce3ff; color: #00141c; font-weight: 700; letter-spacing: 0.1em; font-size: 12px">DONE</button>
+      </div>
+    </div>
+    <div style="flex-grow: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+      <span style="font-size: 11px; letter-spacing: 0.1em; color: #64b7ce; line-height: 1.5">{{libraryLine}}</span>
+      <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+        <sc-for list="{{library}}" as="p" hint-placeholder-count="8">
+          <div style="{{p.box}}">
+            <b style="font: 800 22px/1 'Big Shoulders Display', sans-serif">{{p.n}}</b>
+            <span style="display: flex; flex-direction: column; gap: 2px">
+              <span style="font-size: 11px; letter-spacing: 0.1em">{{p.name}}</span>
+              <span style="font-size: 10px; min-height: 13px">{{p.used}}</span>
+            </span>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":600}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    // 'both': a step has a name and a note, and uses a preset (N1).
+    // 'name': a step has a name, which takes the note's place, and uses a preset (N2).
+    // 'own': as N1, but each step keeps its own copy of the look (R2).
+    this.variant = 'both';
+    const short = this.variant === 'name';
+    this.state = {
+      presets: ['CLEAN', 'TUNNEL', 'KALEIDO', 'THERMAL TRAILS', 'SLIT-SCAN', 'NEON EDGES', 'LIQUID', 'HORIZON LOCK'],
+      // name '': the step goes by its preset's name. from: the preset an
+      // own look was copied from (R2).
+      steps: [
+        { name: '', note: '', preset: 1 },
+        { name: 'OPENING', note: short ? '' : 'she stands', preset: 7 },
+        { name: 'STORM', note: '', preset: 5 },
+        { name: 'STORM, AGAIN', note: short ? '' : 'slower', preset: 5 },
+      ],
+      sel: 1,
+      cue: 1,
+      saved: false,
+    };
+  }
+  renderVals() {
+    const INK = '#7ce3ff';
+    const ON = '#00141c';
+    const LINE = '#2c515d';
+    const SOFT = '#64b7ce';
+    const s = this.state;
+    const v = this.variant;
+    const own = v === 'own';
+    const step = s.steps[s.sel];
+    const presetName = s.presets[step.preset];
+    const shown = (st) => st.name.trim() || s.presets[st.preset];
+    const users = s.steps.map((st, i) => (st.preset === step.preset ? i + 1 : 0)).filter(Boolean);
+    const others = users.filter((n) => n !== s.sel + 1);
+    const list = (ns) => (ns.length === 1 ? 'step ' + ns[0] : 'steps ' + ns.slice(0, -1).join(', ') + ' and ' + ns[ns.length - 1]);
+    const edit = (patch) => this.setState({ steps: s.steps.map((st, i) => (i === s.sel ? Object.assign({}, st, patch) : st)), saved: false });
+    const next = s.cue < s.steps.length - 1 ? s.cue + 1 : -1;
+    const tall = v !== 'name';
+    return {
+      hasNote: v !== 'name',
+      title: 'STEP ' + (s.sel + 1) + ' · ' + shown(step).toUpperCase(),
+      nameValue: step.name,
+      namePlaceholder: presetName,
+      setName: (e) => edit({ name: e.target.value.toUpperCase() }),
+      noteValue: step.note,
+      setNote: (e) => edit({ note: e.target.value }),
+      fadeHint: own ? 'Blank uses the default fade.' : "Blank uses the preset's own.",
+      lookTitle: own ? "ITS LOOK · THIS STEP'S OWN" : 'ITS LOOK · THE PRESET ' + presetName,
+      lookLine: own
+        ? 'Started as a copy of ' + presetName + '. Editing it changes this step only. The preset in All presets is not touched, and changing that preset later does not change this step.'
+        : (others.length ? 'Also used by ' + list(others) + '. ' : 'No other step uses it. ') + 'Editing the preset changes it everywhere it is used: every step, in every show, and in All presets.',
+      editLabel: own ? "EDIT THIS STEP'S LOOK" : 'EDIT THE PRESET',
+      secondLabel: own ? (s.saved ? 'SAVED AS A PRESET' : 'SAVE IT AS A PRESET') : 'MAKE A COPY FOR THIS STEP',
+      secondTitle: own ? 'Puts this look in All presets, to start other steps from' : 'A copy of the preset, used by this step alone. The other steps keep the original.',
+      secondStyle: 'height: 31px; padding: 0 10px; background: transparent; color: ' + INK + '; letter-spacing: 0.1em; font-size: 12px; border: 1px solid ' + (!own && !others.length ? LINE : INK) + (!own && !others.length ? '; opacity: 0.45' : ''),
+      second: () => {
+        if (own) return this.setState({ saved: true });
+        if (!others.length) return;
+        // A copy of the preset, named after the step when it has a name.
+        const name = step.name.trim() && !s.presets.includes(step.name.trim()) ? step.name.trim() : presetName + ' COPY';
+        this.setState({ presets: s.presets.concat([name]), steps: s.steps.map((st, i) => (i === s.sel ? Object.assign({}, st, { preset: s.presets.length }) : st)) });
+      },
+      tiles: s.steps.map((st, i) => {
+        const live = i === s.cue;
+        const mine = st.preset === step.preset;
+        return {
+          n: i + 1,
+          name: shown(st),
+          // The preset is named under the step's own name. (A step with no
+          // name of its own already goes by the preset's.)
+          showsPreset: !own && !!st.name.trim() && st.name.trim() !== s.presets[st.preset],
+          preset: s.presets[st.preset],
+          presetStyle: 'font-size: 10px; letter-spacing: 0.08em; white-space: nowrap; opacity: ' + (mine ? 1 : 0.72),
+          note: v === 'name' ? '' : st.note,
+          tag: i === next ? 'NEXT' : '',
+          label: 'Load step ' + (i + 1) + ', ' + shown(st),
+          load: () => this.setState({ cue: i }),
+          open: () => this.setState({ sel: i, saved: false }),
+          opened: i === s.sel,
+          openLabel: 'Open step ' + (i + 1),
+          tool: 'padding: 1px 6px; font-size: 10px; letter-spacing: 0.1em; border: 1px solid currentColor; background: ' + (i === s.sel ? (live ? ON : INK) : 'transparent') + '; color: ' + (i === s.sel ? (live ? INK : ON) : 'inherit'),
+          box: 'position: relative; min-height: ' + (tall ? 118 : 104) + 'px; box-sizing: border-box; border: ' + (i === next ? '2px dashed ' + INK : '1px solid ' + INK) + '; background: ' + (live ? INK : 'transparent') + '; color: ' + (live ? ON : INK),
+        };
+      }),
+      libraryLine: own
+        ? 'ALL PRESETS · WHERE A LOOK STARTS. A STEP TAKES A COPY WHEN IT IS ADDED, AND THE TWO THEN GO THEIR OWN WAYS'
+        : 'ALL PRESETS · THE ONE THIS STEP USES IS LIT. A PRESET CAN BE IN SEVERAL STEPS, AND IS THE SAME IN ALL OF THEM',
+      library: s.presets.map((name, i) => {
+        const used = s.steps.map((st, k) => (st.preset === i ? k + 1 : 0)).filter(Boolean);
+        const lit = !own && i === step.preset;
+        return {
+          n: i + 1,
+          name,
+          used: own ? '' : used.length ? 'in ' + list(used) : '',
+          box: 'min-height: 62px; box-sizing: border-box; padding: 6px 8px; display: flex; flex-direction: column; justify-content: space-between; border: 1px solid ' + (lit ? INK : LINE) + '; background: ' + (lit ? INK : 'transparent') + '; color: ' + (lit ? ON : own || !used.length ? SOFT : INK),
+        };
+      }),
+    };
+  }
+}
+</script>
+</body>
+</html>

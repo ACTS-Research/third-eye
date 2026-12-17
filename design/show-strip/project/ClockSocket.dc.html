@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>C3 The clock: no line of words, the MIDI socket beside BPM</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@500;700;800&amp;family=JetBrains+Mono:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#02060a}
+button,input{font-family:'JetBrains Mono',monospace}
+button{cursor:pointer;white-space:nowrap;flex-shrink:0}
+</style>
+</helmet>
+<div style="width: 520px; height: 300px; position: relative; overflow: hidden; background: #02060a; color: #7ce3ff; font-family: 'JetBrains Mono', monospace; font-size: 13px; box-sizing: border-box; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+  <span style="font-size: 11px; letter-spacing: 0.1em; color: #64b7ce">THE TEMPO CORNER OF THE PERFORM SCREEN</span>
+  <div style="width: 280px; height: 92px; box-sizing: border-box; border: 1px solid #2c515d; padding: 10px; display: flex; flex-direction: column; gap: 8px">
+    <div style="display: flex; align-items: center; gap: 8px">
+      <button title="{{tapTitle}}" style="{{tapStyle}}"><span>{{tapKey}}</span><b style="font: 700 24px/1 'Big Shoulders Display', sans-serif">{{tapWord}}</b></button>
+      <span style="{{bpmStyle}}">{{bpm}}</span>
+      <span style="font-size: 12px; letter-spacing: 0.1em">BPM</span>
+      <sc-if value="{{hasLamp}}" hint-placeholder-val="{{ false }}">
+        <span role="img" aria-label="{{signLabel}}" title="{{signLabel}}" style="{{lampStyle}}"></span>
+      </sc-if>
+      <sc-if value="{{hasSocket}}" hint-placeholder-val="{{ false }}">
+        <span role="img" aria-label="{{signLabel}}" title="{{signLabel}}" style="{{socketStyle}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><circle cx="12" cy="12" r="9.5"></circle><path d="M10 20.5v-2h4v2" stroke-linejoin="round"></path><circle cx="6.8" cy="12" r="0.9" fill="currentColor"></circle><circle cx="8.4" cy="8.2" r="0.9" fill="currentColor"></circle><circle cx="12" cy="6.6" r="0.9" fill="currentColor"></circle><circle cx="15.6" cy="8.2" r="0.9" fill="currentColor"></circle><circle cx="17.2" cy="12" r="0.9" fill="currentColor"></circle></svg></span>
+      </sc-if>
+    </div>
+    <sc-if value="{{sending}}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex">
+        <button onClick="{{toggleRun}}" aria-pressed="{{running}}" title="Start the clock on the next beat, or stop it (K)" style="{{runStyle}}">{{runLabel}}</button>
+      </div>
+    </sc-if>
+  </div>
+  <span style="font-size: 12px; color: #64b7ce; line-height: 1.45; min-height: 36px">On a rollover: {{rollover}}</span>
+  <div style="border-top: 1px solid #2c515d; padding-top: 10px; display: flex; flex-direction: column; gap: 8px">
+    <span style="font-size: 11px; letter-spacing: 0.1em; color: #64b7ce">TO TRY IT, CHOOSE WHAT THE CLOCK IS DOING</span>
+    <div style="display: flex; gap: 6px; flex-wrap: wrap">
+      <sc-for list="{{states}}" as="c" hint-placeholder-count="5">
+        <button onClick="{{c.pick}}" aria-pressed="{{c.on}}" style="{{c.style}}">{{c.label}}</button>
+      </sc-for>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":520,"height":300}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    // 'tile': no sign but the Tap tile, which reads EXT when locked (C1).
+    // 'lamp': a small lamp beside BPM as well (C2).
+    // 'socket': the MIDI socket beside BPM as well (C3).
+    this.variant = 'socket';
+    // off: MIDI clock is off in Setup. waiting: Follow is on, no clock
+    // arrives. locked: following a clock. held: the clock stopped and its
+    // tempo is kept. send: this app sends the clock.
+    this.state = { t: 0, clock: 'locked', running: false };
+  }
+  componentDidMount() {
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    let n = 0;
+    const tick = () => {
+      if ((n++ & 1) === 0) this.setState({ t: performance.now() });
+      this.raf = requestAnimationFrame(tick);
+    };
+    this.raf = requestAnimationFrame(tick);
+  }
+  componentWillUnmount() {
+    cancelAnimationFrame(this.raf);
+  }
+  renderVals() {
+    const INK = '#7ce3ff';
+    const ON = '#00141c';
+    const LINE = '#2c515d';
+    const s = this.state;
+    const v = this.variant;
+    const c = s.clock;
+    const locked = c === 'locked';
+    const outside = locked || c === 'held'; // the figure is the clock's, not typed
+    const bpm = outside ? 77 : 60.7;
+    const phase = ((s.t / 60000) * bpm) % 1;
+    const beat = phase < 0.21;
+    const follow = c === 'waiting' || locked || c === 'held';
+    const says = {
+      off: 'nothing more than "Tap tempo (T)". MIDI clock is off, in Setup.',
+      waiting: '"Following a MIDI clock, and none is arriving. The show\'s own tempo meanwhile."',
+      locked: '"Locked to the MIDI clock from IAC Driver Bus 1."',
+      held: '"The clock has stopped and its tempo is held. A tap takes over, with the show\'s own tempo."',
+      send: '"Sending MIDI clock to IAC Driver Bus 1."',
+    };
+    const sign = { off: '', waiting: 'Following a MIDI clock: none arriving', locked: 'Locked to a MIDI clock', held: 'The clock has stopped: its tempo is held', send: '' };
+    const names = [['off', 'OWN TEMPO'], ['waiting', 'FOLLOW, NO CLOCK YET'], ['locked', 'LOCKED TO A CLOCK'], ['held', 'CLOCK STOPPED, HELD'], ['send', 'SENDING A CLOCK']];
+    return {
+      hasLamp: v === 'lamp' && follow,
+      hasSocket: v === 'socket' && follow,
+      sending: c === 'send',
+      running: s.running,
+      tapKey: locked ? '' : 'T',
+      tapWord: locked ? 'EXT' : 'TAP',
+      tapTitle: locked ? 'The tempo comes from the MIDI clock being followed' : 'Tap tempo (T)',
+      tapStyle: 'display: flex; justify-content: ' + (locked ? 'flex-end' : 'space-between') + '; align-items: center; width: 94px; height: 44px; box-sizing: border-box; padding: 0 10px; border: 2px ' + (locked ? 'dashed ' : 'solid ') + INK + '; background: ' + (beat ? INK : 'transparent') + '; color: ' + (beat ? ON : INK) + (locked ? '; cursor: default' : ''),
+      bpm: bpm.toFixed(1),
+      bpmStyle: 'width: 56px; box-sizing: border-box; padding: 6px 8px; text-align: right; border: 1px ' + (outside ? 'dashed ' : 'solid ') + LINE,
+      signLabel: sign[c],
+      // The lamp: a ring while a clock is awaited or held, solid when locked.
+      lampStyle: 'width: 10px; height: 10px; box-sizing: border-box; border-radius: 50%; margin-left: 2px; border: 2px solid ' + INK + '; background: ' + (locked ? INK : 'transparent'),
+      // The socket: the outline while a clock is awaited or held, lit when locked.
+      socketStyle: 'display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; box-sizing: border-box; margin-left: 2px; border: 1px solid ' + (locked ? INK : 'transparent') + '; background: ' + (locked ? INK : 'transparent') + '; color: ' + (locked ? ON : INK),
+      rollover: says[c],
+      runLabel: s.running ? 'STOP CLOCK' : 'START CLOCK',
+      runStyle: 'height: 26px; padding: 0 9px; font-size: 12px; letter-spacing: 0.1em; border: 1px solid ' + INK + '; background: ' + (s.running ? INK : 'transparent') + '; color: ' + (s.running ? ON : INK) + (s.running ? '; font-weight: 700' : ''),
+      toggleRun: () => this.setState({ running: !s.running }),
+      states: names.map((n) => ({ label: n[1], on: c === n[0], pick: () => this.setState({ clock: n[0] }), style: 'height: 28px; padding: 0 8px; font-size: 11px; letter-spacing: 0.08em; border: 1px solid ' + (c === n[0] ? INK : LINE) + '; background: ' + (c === n[0] ? INK : 'transparent') + '; color: ' + (c === n[0] ? ON : INK) + (c === n[0] ? '; font-weight: 700' : '') })),
+    };
+  }
+}
+</script>
+</body>
+</html>

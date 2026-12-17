@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>S2 The row under the tiles, the show's name as the menu, and a Steps / All presets switch</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@500;700;800&amp;family=JetBrains+Mono:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#02060a}
+button,input{font-family:'JetBrains Mono',monospace}
+button{cursor:pointer;white-space:nowrap;flex-shrink:0}
+</style>
+</helmet>
+<div style="width: 1200px; height: 400px; position: relative; overflow: hidden; background: #02060a; color: #7ce3ff; font-family: 'JetBrains Mono', monospace; font-size: 13px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: flex-end">
+  <span style="position: absolute; left: 12px; top: 12px; font-size: 11px; letter-spacing: 0.1em; color: #64b7ce">THE FOOT OF THE PERFORM SCREEN · THE PICTURE AND THE MIX BAR ARE ABOVE</span>
+  <div style="border-top: 1px solid #2c515d; padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 10px">
+    <div style="display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 8px">
+      <sc-for list="{{tiles}}" as="t" hint-placeholder-count="5">
+        <div style="{{t.box}}">
+          <button onClick="{{t.load}}" aria-label="{{t.label}}" style="position: absolute; inset: 0; border: 0; background: transparent; color: inherit; text-align: left; white-space: normal; padding: 8px 10px; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start">
+            <b style="font: 800 40px/0.9 'Big Shoulders Display', sans-serif">{{t.n}}</b>
+            <span style="display: flex; flex-direction: column; gap: 1px; align-items: flex-start">
+              <span style="font-size: 10px; font-weight: 700; letter-spacing: 0.1em">{{t.tag}}</span>
+              <span style="font-size: 12px; letter-spacing: 0.1em">{{t.name}}</span>
+              <span style="font-size: 11px">{{t.note}}</span>
+            </span>
+          </button>
+          <span aria-hidden="true" style="position: absolute; top: 6px; right: 6px; display: flex; gap: 4px; font-size: 10px; letter-spacing: 0.1em">
+            <span style="padding: 1px 6px; border: 1px solid currentColor">{{t.toolA}}</span>
+            <span style="padding: 1px 6px; border: 1px solid currentColor">{{t.toolB}}</span>
+          </span>
+        </div>
+      </sc-for>
+      <sc-if value="{{isOrder}}" hint-placeholder-val="{{ true }}">
+        <button onClick="{{showAll}}" title="Shows every preset; + adds one to the show" style="min-height: 92px; border: 1px dashed #2c515d; background: transparent; color: #7ce3ff; font-size: 12px; letter-spacing: 0.12em">ADD STEPS</button>
+      </sc-if>
+    </div>
+    <div style="position: relative; display: flex; align-items: center; gap: 8px">
+      <sc-if value="{{isSplit}}" hint-placeholder-val="{{ true }}">
+        <div style="display: flex">
+          <button onClick="{{showSteps}}" aria-pressed="{{isOrder}}" title="The steps of this show" style="{{nameBtn}}">{{showName}}</button>
+          <button onClick="{{toggleMenu}}" aria-expanded="{{menuOpen}}" aria-label="Shows" title="Shows: choose one, new, rename, save to a file" style="{{arrowBtn}}">▴</button>
+        </div>
+        <button onClick="{{showAll}}" aria-pressed="{{isAll}}" style="{{allBtn}}">ALL PRESETS</button>
+      </sc-if>
+      <sc-if value="{{isSwitch}}" hint-placeholder-val="{{ false }}">
+        <button onClick="{{toggleMenu}}" aria-expanded="{{menuOpen}}" title="Shows: choose one, new, rename, save to a file" style="{{menuBtn}}"><span>SHOW: {{showName}}</span><span aria-hidden="true">▴</span></button>
+        <div style="display: flex; margin-left: 6px">
+          <button onClick="{{showSteps}}" aria-pressed="{{isOrder}}" style="{{stepsBtn}}">STEPS</button>
+          <button onClick="{{showAll}}" aria-pressed="{{isAll}}" style="{{allBtn}}">ALL PRESETS</button>
+        </div>
+      </sc-if>
+      <sc-if value="{{isMenu}}" hint-placeholder-val="{{ false }}">
+        <button onClick="{{toggleMenu}}" aria-expanded="{{menuOpen}}" title="This show's steps or all presets, and the shows" style="{{menuBtn}}"><span>{{oneLabel}}</span><span aria-hidden="true">▴</span></button>
+      </sc-if>
+      <span style="width: 6px"></span>
+      <button onClick="{{prev}}" style="height: 32px; padding: 0 12px; border: 1px solid #2c515d; background: transparent; color: #7ce3ff; font-size: 12px; letter-spacing: 0.12em">[ PREV</button>
+      <button onClick="{{next}}" style="height: 32px; padding: 0 12px; border: 1px solid #2c515d; background: transparent; color: #7ce3ff; font-size: 12px; letter-spacing: 0.12em">NEXT ]</button>
+      <span role="status" style="margin-left: auto; text-align: right; font-size: 12px; color: #64b7ce">{{status}}</span>
+      <sc-if value="{{menuOpen}}" hint-placeholder-val="{{ false }}">
+        <div style="position: absolute; z-index: 5; bottom: 100%; left: 0; margin-bottom: 4px; width: 250px; border: 1px solid #7ce3ff; background: #02060a; display: flex; flex-direction: column">
+          <sc-for list="{{menu}}" as="m" hint-placeholder-count="9">
+            <button onClick="{{m.pick}}" style="{{m.style}}">{{m.label}}</button>
+          </sc-for>
+        </div>
+      </sc-if>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":400}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    // 'split': the show's name is a button in two parts (S1).
+    // 'switch': the name is the menu, and a Steps / All presets switch beside it (S2).
+    // 'menu': one button; its menu also chooses steps or all presets (S3).
+    this.variant = 'switch';
+    this.state = {
+      view: 'order',
+      menu: false,
+      show: 0,
+      cues: [1, 0], // the live step of each show
+      off: null, // a preset loaded by hand, off the list
+      said: '',
+    };
+  }
+  shows() {
+    return [
+      { name: 'TEST 2', steps: [['TUNNEL', ''], ['HORIZON LOCK', 'test'], ['NEON EDGES', ''], ['NEON EDGES', '']] },
+      { name: 'MY SHOW', steps: [['CLEAN', ''], ['KALEIDO', 'slow'], ['THERMAL TRAILS', '']] },
+    ];
+  }
+  presets() {
+    return ['CLEAN', 'TUNNEL', 'KALEIDO', 'THERMAL TRAILS', 'SLIT-SCAN', 'NEON EDGES', 'LIQUID', 'HORIZON LOCK'];
+  }
+  renderVals() {
+    const INK = '#7ce3ff';
+    const ON = '#00141c';
+    const LINE = '#2c515d';
+    const s = this.state;
+    const v = this.variant;
+    const show = this.shows()[s.show];
+    const steps = show.steps;
+    const cue = s.cues[s.show];
+    const off = s.off !== null;
+    const next = off ? cue : cue < steps.length - 1 ? cue + 1 : -1;
+    const isOrder = s.view === 'order';
+    const setCue = (i) => this.setState({ cues: s.cues.map((c, k) => (k === s.show ? i : c)), off: null, said: '', menu: false });
+    const btn = (on, extra) => 'height: 32px; padding: 0 12px; font-size: 12px; letter-spacing: 0.12em; border: 1px solid ' + (on ? INK : LINE) + '; background: ' + (on ? INK : 'transparent') + '; color: ' + (on ? ON : INK) + (on ? '; font-weight: 700' : '') + (extra || '');
+    const box = (live, dashed) => 'position: relative; min-height: 92px; box-sizing: border-box; border: ' + (dashed ? '2px dashed ' + INK : '1px solid ' + INK) + '; background: ' + (live ? INK : 'transparent') + '; color: ' + (live ? ON : INK);
+    const tiles = isOrder
+      ? steps.map((st, i) => ({ n: i + 1, name: st[0], note: st[1], tag: i === next ? (off ? 'RETURN' : 'NEXT') : '', toolA: 'NOTE', toolB: '×', label: 'Load step ' + (i + 1) + ', ' + st[0], box: box(!off && i === cue, i === next), load: () => setCue(i) }))
+      : this.presets().map((name, i) => ({ n: i + 1, name, note: '', tag: '', toolA: '+', toolB: 'EDIT', label: 'Load preset ' + (i + 1) + ', ' + name, box: box(off ? i === s.off : name === steps[cue][0], false), load: () => this.setState({ off: name === steps[cue][0] ? null : i, said: '', menu: false }) }));
+    let status = isOrder ? (off ? 'Off the list on ' + this.presets()[s.off] + '. Next returns to step ' + (cue + 1) + '.' : next < 0 ? 'Last step.' : 'Next: ' + (next + 1) + ' ' + steps[next][0] + (steps[next][1] ? ' · ' + steps[next][1] : '')) : 'Click to load, drag to reorder. + adds a preset to the show.';
+    if (s.said) status = s.said;
+    const item = (label, on, pick, line) => ({ label, pick, style: 'padding: 7px 10px; border: 0; text-align: left; font-size: 13px; background: ' + (on ? INK : 'transparent') + '; color: ' + (on ? ON : INK) + (on ? '; font-weight: 700' : '') + (line ? '; border-top: 1px solid ' + LINE : '') });
+    const say = (text) => () => this.setState({ menu: false, said: text });
+    const menu = [];
+    if (v === 'menu') {
+      menu.push(item('Steps of ' + show.name, isOrder, () => this.setState({ view: 'order', menu: false })));
+      menu.push(item('All presets', !isOrder, () => this.setState({ view: 'all', menu: false })));
+    }
+    this.shows().forEach((sh, k) => menu.push(item((k === s.show ? '• ' : '  ') + sh.name, v !== 'menu' && k === s.show, () => this.setState({ show: k, view: 'order', off: null, menu: false, said: '' }), v === 'menu' && k === 0)));
+    menu.push(item('+ New show', false, say('A new, empty show.'), true));
+    menu.push(item('Rename…', false, say('')));
+    menu.push(item('Duplicate', false, say('')));
+    menu.push(item('Delete…', false, say('')));
+    menu.push(item('MIDI controls…', false, say(''), true));
+    menu.push(item('Save show to a file…', false, say('Saved ' + show.name.toLowerCase() + '.thirdeye-show.json to Downloads.')));
+    menu.push(item('Open a show file…', false, say('')));
+    return {
+      isSplit: v === 'split',
+      isSwitch: v === 'switch',
+      isMenu: v === 'menu',
+      isOrder,
+      isAll: !isOrder,
+      showName: show.name,
+      oneLabel: isOrder ? 'SHOW: ' + show.name : show.name + ' · ALL PRESETS',
+      menuOpen: s.menu,
+      tiles,
+      status,
+      menu,
+      showSteps: () => this.setState({ view: 'order', menu: false }),
+      showAll: () => this.setState({ view: 'all', menu: false }),
+      toggleMenu: () => this.setState({ menu: !s.menu }),
+      nameBtn: btn(isOrder, '; border-right: 0'),
+      arrowBtn: btn(s.menu, '; padding: 0 9px; border-color: ' + INK),
+      stepsBtn: btn(isOrder, '; border-right: 0'),
+      allBtn: btn(!isOrder),
+      menuBtn: 'display: flex; align-items: center; gap: 10px; height: 32px; padding: 0 12px; font-size: 12px; letter-spacing: 0.12em; border: 1px solid ' + INK + '; background: ' + (s.menu ? INK : 'transparent') + '; color: ' + (s.menu ? ON : INK),
+      prev: () => (off ? setCue(cue) : setCue(Math.max(0, cue - 1))),
+      next: () => (off ? setCue(cue) : setCue(Math.min(steps.length - 1, cue + 1))),
+    };
+  }
+}
+</script>
+</body>
+</html>

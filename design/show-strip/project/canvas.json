@@ -1,0 +1,121 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-12-17T12:00:00Z"
+  },
+  "title": "Third Eye: the show strip, step names and the clock lamp",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1200,
+      "h": 400,
+      "title": "S1 The row under the tiles; the show's name once, as a button in two parts (its steps, and its menu)",
+      "is_interactive": true
+    },
+    "StripSwitch.dc.html": {
+      "x": 1280,
+      "y": 0,
+      "w": 1200,
+      "h": 400,
+      "title": "S2 The row under the tiles; the show's name once, as the menu, with a Steps / All presets switch beside it",
+      "is_interactive": true
+    },
+    "StripMenu.dc.html": {
+      "x": 2560,
+      "y": 0,
+      "w": 1200,
+      "h": 400,
+      "title": "S3 The row under the tiles; one button, whose menu also chooses the steps or all presets",
+      "is_interactive": true
+    },
+    "Steps.dc.html": {
+      "x": 0,
+      "y": 860,
+      "w": 1200,
+      "h": 600,
+      "title": "N1 A step has its own name, keeps its note, and names the preset it uses",
+      "is_interactive": true
+    },
+    "StepsName.dc.html": {
+      "x": 1280,
+      "y": 860,
+      "w": 1200,
+      "h": 600,
+      "title": "N2 A step's own name takes the place of the note, and names the preset it uses",
+      "is_interactive": true
+    },
+    "StepsOwn.dc.html": {
+      "x": 2560,
+      "y": 860,
+      "w": 1200,
+      "h": 600,
+      "title": "R2 The other relationship: each step keeps its own copy of the look (drawn with N1's name and note)",
+      "is_interactive": true
+    },
+    "Clock.dc.html": {
+      "x": 0,
+      "y": 1920,
+      "w": 520,
+      "h": 300,
+      "title": "C1 No line of words: the Tap tile reads EXT when locked, and that is all",
+      "is_interactive": true
+    },
+    "ClockLamp.dc.html": {
+      "x": 600,
+      "y": 1920,
+      "w": 520,
+      "h": 300,
+      "title": "C2 No line of words: a lamp beside BPM (a ring while waiting, solid when locked)",
+      "is_interactive": true
+    },
+    "ClockSocket.dc.html": {
+      "x": 1200,
+      "y": 1920,
+      "w": 520,
+      "h": 300,
+      "title": "C3 No line of words: the MIDI socket beside BPM (outline while waiting, lit when locked)",
+      "is_interactive": true
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "StripSwitch.dc.html",
+    "StripMenu.dc.html",
+    "Steps.dc.html",
+    "StepsName.dc.html",
+    "StepsOwn.dc.html",
+    "Clock.dc.html",
+    "ClockLamp.dc.html",
+    "ClockSocket.dc.html"
+  ],
+  "notes": {
+    "row": {
+      "x": 0,
+      "y": -300,
+      "text": "The row goes under the tiles, with the show's name once",
+      "kind": "title1",
+      "maxW": 3760
+    },
+    "steps": {
+      "x": 0,
+      "y": 560,
+      "text": "A step's own name, and how a step relates to its preset",
+      "kind": "title1",
+      "maxW": 3760
+    },
+    "clock": {
+      "x": 0,
+      "y": 1620,
+      "text": "The clock: a sign in place of the line of words",
+      "kind": "title1",
+      "maxW": 1720
+    }
+  },
+  "designSystems": []
+}

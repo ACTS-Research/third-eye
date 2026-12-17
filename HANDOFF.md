@@ -13,19 +13,57 @@ like the metronome), **a step may have all four of its own**, and **H3**
 (the By hand button is the bar: click to switch, drag across to fade,
 and a knob).
 
-**Next step.** Tell the owner the approach for building E1 in a few
-lines and wait for their go.
+**E1 is paused at the owner's word (17 December)** "until we fix some
+interface issues". Its approach was told to them and not answered: three
+deliveries (the entry itself; the tile bars, finish now and Back; By
+hand), with these choices of mine put to them: a load during a fade
+keeps every picture moving (up to three presets run at once, a fourth
+pushes the oldest out) and does not hold a still; the arriving tile
+clicked again starts its fade if it is waiting and finishes it if it is
+fading; By hand ignores the wait and the curve and keeps through black;
+By hand switched off part-way lets the preset finish over its own fade;
+the default fade in Setup stays a fade time only; the phone's six
+buttons get no bars.
+
+**What they raised instead,** from a screenshot of the perform screen,
+all four drawn and waiting for their choice at
+https://claude.ai/artifact/B4gJ49ZiTjCZu1tRsPxE15 (`design/show-strip/`):
+
+- The row of show name, All presets, Prev and Next should go under the
+  tiles, and the show is named twice (the head's button and "Show:
+  name" in the foot): S1, S2, S3.
+- "No clock · the show's own tempo" is noise: a sign that it is synced
+  is enough, and it will rarely be used: C1, C2, C3. (The line shows
+  because MIDI clock is set to Follow in their Setup, from the try with
+  Live.)
+- Each tile of a show should have a name of its own: N1 (a name and
+  the note), N2 (the name takes the note's place).
+- How a step relates to its preset "should be clear". Today a step is
+  a preset used at a place in the show, with a note and a fade of its
+  own; editing the preset changes every step that uses it, in every
+  show; deleting a preset takes its steps with it. Advised: keep that,
+  say it on the tile and in the pop-up, and add "Make a copy for this
+  step" (a duplicate of the preset that this step alone uses). R2 is
+  the other way, each step its own copy.
+
+**Next step.** When the owner has chosen (S, N, R, C), tell them the
+approach for those changes and wait for their go. E1 after that, when
+they say.
 
 **Decisions only you can make** (added to the list in the block below,
 which still stands; "By hand: bar or knob" and "the entry row" there are
 settled, as above):
 
-- Try the fix on your own gear if you can: with a phone paired and the
-  picture running, cut the internet while the local network stays up
-  (on your own router, pull its uplink; on the iPhone's hotspot, walk
-  the phone somewhere with no mobile signal, or put the Mac behind a
-  travel router). The picture should carry on, and the top bar should
-  say the pairing server is unreachable.
+- Choose the row under the tiles: S1, S2 or S3.
+- Choose a step's name: N1 or N2; and say whether steps stay linked to
+  their presets (as drawn in N1 and N2) or keep their own copies (R2).
+- Choose the clock's sign: C1, C2 or C3.
+- Answer E1's approach when you come back to it.
+- Try the pairing-server fix on your own gear if you can: with a phone
+  paired and the picture running, cut the internet while the local
+  network stays up (on your own router, pull its uplink). The picture
+  should carry on, and the top bar should say the pairing server is
+  unreachable.
 - Say whether to take the review's second and third items (the phone
   told when the Mac gets no picture; Resume after a room change), and
   when.
